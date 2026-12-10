@@ -45,4 +45,16 @@ context.window.FRAME_T = 0;
 hooks[1](10);
 assert.equal(states.get(recordingLabel).o, 0);
 assert.throws(() => T.validate({...track, samples: [{x:NaN,y:4}]}));
+// hold: a resting subject's 1–2 px wobble keeps the label still; a real move re-anchors; same answer in any seek order
+const wobble = { version: 1, source: { fps: 24, frames: 6, width: 640, height: 360 },
+  samples: [{x:100,y:100,status:'tracked'}, {x:101.5,y:100,status:'tracked'}, {x:99,y:101,status:'tracked'},
+    {x:110,y:100,status:'tracked'}, {x:null,y:null,status:'lost'}, {x:111,y:100,status:'tracked'}] };
+const heldLabel = {};
+T.follow(heldLabel, wobble, {box:{x:0,y:0,w:640,h:360}, hold:2});
+const at = (frame) => { context.window.FRAME_T = frame / 24; hooks[hooks.length - 1](frame / 24); return states.get(heldLabel); };
+for (const order of [[0, 1, 2, 3, 5], [5, 3, 2, 1, 0]]) {
+  const xs = Object.fromEntries(order.map((frame) => [frame, at(frame).x]));
+  assert.deepEqual([xs[0], xs[1], xs[2], xs[3], xs[5]], [100, 100, 100, 110, 111]);   // after a loss the anchor restarts
+}
+assert.equal(at(4).o, 0);
 console.log('tracking helper: discrete sampling, gaps, cover crop and shutter alignment OK');

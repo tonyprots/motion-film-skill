@@ -118,7 +118,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 // WebGL films (timeline.json "webgl": true or --gpu) run Chromium on the GPU (ANGLE Metal on macOS): a three.js frame with
 // post-processing costs ~95 ms there against ~1.4 s on the default software rasteriser (SwiftShader), and both are
 // deterministic per t (lab 2026-10-06). The backend is fixed for the whole render: Metal and SwiftShader pixels differ.
-const GPU = has('gpu') || TL.webgl === true;
+const GPU = has('gpu') || TL.webgl === true || TL.papercraft === true;   // papercraft worlds (lib/papercraft.js) are WebGL pages too
 const GPU_ARGS = process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=vulkan'];
 const launchedAt = Date.now();
 const browser = await chromium.launch({ args: ['--force-color-profile=srgb', '--disable-lcd-text', '--font-render-hinting=none', '--disable-gpu-vsync', ...(GPU ? GPU_ARGS : [])] });

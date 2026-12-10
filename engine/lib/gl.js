@@ -193,7 +193,13 @@ export async function depthPhoto(parent, src, depthSrc, o = {}) {
   renderer.setPixelRatio(1); renderer.setSize(box.w, box.h, false);
   Object.assign(renderer.domElement.style, { position: 'absolute', left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px', zIndex: o.z ?? 0, pointerEvents: 'none' });
   parent.prepend(renderer.domElement);
-  const load = async (u, srgb) => { const t = await new THREE.TextureLoader().loadAsync('../' + u); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; };
+  // The photo gets mipmaps: a 6000 px photo in a 1920 box is minified ~3× and, unfiltered, turns fine detail into moiré that
+  // crawls as the parallax moves (measured 2026-12-11: spatial HF 24.2 → 3.4, temporal shimmer 2.90 → 0.19; ENGINE.md "Cutouts and depth for photos"). The depth map
+  // stays linear: it is smooth, and a mip there would blur the edges the parallax needs.
+  const load = async (u, srgb) => { const t = await new THREE.TextureLoader().loadAsync('../' + u);
+    if (srgb) { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }
+    else { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; }
+    return t; };
   const [img, dep] = await Promise.all([load(src, true), load(depthSrc, false)]);
   const ia = img.image.width / img.image.height, ba = box.w / box.h;
   const cover = ia > ba ? new THREE.Vector2(ba / ia, 1) : new THREE.Vector2(1, ia / ba);   // share of the photo the box shows
@@ -208,7 +214,9 @@ export async function depthPhoto(parent, src, depthSrc, o = {}) {
       void main(){
         float d = texture2D(dep, 0.5 + (vUv - 0.5) * cover).r; vec2 uv = at(vUv, d);
         for (int i = 0; i < 3; i++) { d = texture2D(dep, uv).r; uv = at(vUv, d); }   // refine: look the depth up where we land
-        gl_FragColor = texture2D(img, clamp(uv, 0.001, 0.999));
+        // mip level from the smooth photo mapping, not from the displaced uv: depth edges would otherwise pick a blurry level
+        vec2 base = 0.5 + (vUv - 0.5) / over * cover;
+        gl_FragColor = textureGrad(img, clamp(uv, 0.001, 0.999), dFdx(base), dFdy(base));
         #include <colorspace_fragment>
       }`,
   });

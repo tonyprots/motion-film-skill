@@ -10,6 +10,11 @@ Palette, face and text knobs change the preview only and become a "change X to Y
 `index.html`. No server: "Copy for Claude". Agents never keep the server running: check it with
 `node scripts/player.mjs --selftest`.
 
+**What the player does not show.** The player plays the scene live in the browser: no motion blur, no finishing pass
+of the codec, and WebGL scenes may stutter. Judge motion, smoothness and flicker on the encoded draft MP4 or a
+`render.mjs --range a,b` clip, not in the player. If the user reports "jerky" or "flickers" after watching in the
+player, check the same interval in a clip first.
+
 ## Notes
 From chat: `scripts/notes.py add <t> "…" [--el "<element>"]`. Close every note with what changed and how it was checked
 (`notes.py resolve N --reply "…"`). If the mistake can come back, `--rule "<rule>"` appends it to "Rules from notes" in
@@ -33,3 +38,7 @@ decision. Numbers come after diagnosis, when the issue actually concerns timing 
 improvement matters. Do not split a necessary change of composition and material into meaningless isolated edits.
 Record a successful technique as a project decision; use `--rule` only for a recurring mistake, with its scope, not as
 a new universal law. Fix all blocking defects from the critic.
+
+**Rejected twice.** If the user rejects the same metaphor or scene a second time, polishing details no longer helps:
+change the idea. Put 2–3 different alternatives on the styleframe board (different answers, not different shades) and
+let the user choose before the build.

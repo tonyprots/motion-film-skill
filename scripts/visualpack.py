@@ -68,6 +68,8 @@ Report what you can observe: initial situation → action → changed state → 
 Give timecodes for unclear motion, disconnected labels, incomplete objects, jumps or ambiguous results.
 Do not infer an action from a status label alone. Separate observation from your interpretation.
 If you cannot play the continuous clip, say so; sheets do not verify transitions.
+Then say in one sentence what the picture as a whole tells you, and list any association it could carry
+that a viewer might find unwanted or off-topic (for example gambling, threat, illness, waste).
 ''')
     (out/'pack.json').write_text(json.dumps({'source_range_s': [start, end], 'mask_height_fractions': a.mask,
                                            'audio': False, 'note': 'On-screen object labels remain; the mask may hide picture content.'}, indent=2)+'\n')

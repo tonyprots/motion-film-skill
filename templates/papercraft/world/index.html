@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>papercraft world (motion-film layer)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 26 L16 6 L28 26 Z' fill='%23d9c7a0' stroke='%235a3a20' stroke-width='2'/%3E%3Cpath d='M16 6 V26' stroke='%235a3a20' stroke-width='1.5'/%3E%3C/svg%3E">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  canvas { display: block; }
+</style>
+<!-- three.js from the film's own toolchain (no network at render time); "papercraft/" = film/papercraft/ (the kit) -->
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js", "papercraft/": "../../papercraft/" } }</script>
+</head>
+<body>
+<!-- A papercraft world as a layer of the film (engine/lib/papercraft.js). The look, the structure types and the checks:
+     <skill>/vendor/papercraft/PAPERCRAFT.md and its references/. scene.js is a SKELETON with placeholder pieces:
+     replace every piece, print and colour with the film's own world. -->
+<script type="module" src="./scene.js"></script>
+</body>
+</html>

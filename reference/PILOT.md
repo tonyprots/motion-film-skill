@@ -81,7 +81,10 @@ The assignment mapping with SHA-256 is saved beside the folder, outside the read
 Give a fresh critic only the A/B folder, without sources, mapping or the desired conclusion.
 Visible watermarks and other clues within the picture are not removed: inspect them yourself.
 "No convincing advantage" is a valid outcome. Record whether continuous video was actually watched:
-contact sheets do not prove the absence of flicker and cannot replace motion acceptance.
+contact sheets do not prove the absence of flicker and cannot replace motion acceptance. Check each variant for flicker by
+machine too: `python3 scripts/review.py --flicker <A.mp4> <B.mp4>` prints the intervals and puts frame triplets
+`flicker<k>_<clip name>.jpg` next to the clip; a WARN does not decide the comparison, but a variant that flickers without an
+intended boil is not accepted.
 
 Repeated and backward seeks test the composition with fixed inputs. Keep the selected sources and resulting media
 so a repeat render uses the same bytes. A repeated request to an external generative model, even with the same seed,

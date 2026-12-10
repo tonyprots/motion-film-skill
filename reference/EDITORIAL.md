@@ -332,3 +332,9 @@ generation, not playback.
 `node tests/test_editorial.mjs` checks rendered frames, changing data, hidden scenes and invalid inputs. Technical fitness
 does not prove artistic superiority. Compare equal content, duration and scale with hidden provenance, full-film coverage
 and dense motion strips. Winning a few frames does not prove a full-video win; record what remains NOT CHECKED.
+
+**A figure at its closest shot.** Build and check the host, the puppet and the extras at the largest size they appear:
+hands, face, glasses, badge, chest details. A defect invisible in a wide shot is seen by everyone in a close-up. What a
+character holds or sits on (a chair, a tablet, a badge, an object in hand) moves with it: the chair turns with the body,
+an object in hand does not stay behind when the pose changes, a badge faces the camera front side out. Characters walk
+along aisles, not through walls or windows.

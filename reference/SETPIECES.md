@@ -162,6 +162,11 @@ code has not been run. Cost is a `--perf` measurement on an M1, 1920×1080, GPU.
 
 ## Building a world: what to check
 
+- **From the kit, not from boxes.** Levels 2–3 are built from the engine's ready parts: `world`, `sea`, `tree`, `starfield`,
+  `card`, `materialCut`, `L.physical` and the world's environment (ENGINE.md). A bare primitive (cube, sphere, cylinder)
+  without its own material, a grey-white "studio" and a flat `MeshBasicMaterial` in place of a physical object are never
+  shown, not even at an interim showing. A box is fine only when it is the object itself (the chart bars of recipe 1) and
+  has a real material. The first set piece built is the reference: later ones start from its light and materials.
 - **Light.** The world has its own sun (`world({ sun })`), and that is the single light source from RULES. Shadows and
   highlights on objects come from it.
 - **Text over the world.** Only on a calm area (sky, water) with a measured contrast of at least 4.5:1, otherwise on a

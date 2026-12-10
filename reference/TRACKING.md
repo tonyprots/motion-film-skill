@@ -17,7 +17,8 @@ rates are rejected; normalize the source first.
 
 ROI is x,y,width,height in original source pixels at --start-frame (default 0).
 Choose a textured patch whose appearance stays stable. Flat patches are rejected.
-The rectangle keeps its size; output coordinates locate its center.
+The rectangle keeps its size; output coordinates locate its center. The correlation peak is refined by a parabola to a
+fraction of a pixel (at most ±0.5): on a slow drift the label glides instead of stepping by whole analysis pixels.
 
 - --search 40: local displacement from the last accepted position, in original source pixels.
 - --threshold 0.78: minimum NCC correlation, **not a probability** of a correct match.
@@ -55,6 +56,11 @@ center. Subjects outside the cover crop hide the label. The returned object expo
 Custom drawing: TRACKING.validate(track), then TRACKING.sample(track,time,offset) and
 TRACKING.project(track,point,box,focus). Sampling is discrete: no smoothing or interpolation across gaps.
 follow uses FRAME_T so shutter samples cannot move the label to a different source-video frame.
+
+hold: N is a dead zone in recording pixels: the label stays put until the point moves more than N from its anchor, then
+re-anchors. Use it for a subject at rest whose track wobbles by a pixel or two (noise, compression). It is computed once
+over the whole track in frame order, so a frame's answer does not depend on seek order; a loss drops the anchor. Off by
+default: on a slow drift a dead zone turns smooth motion back into steps.
 
 **Label position, leader lines and occlusion are separate jobs.** follow moves only the label element; it does
 not draw a leader. Derive its endpoint from the same projected subject point and its start from the label

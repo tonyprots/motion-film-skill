@@ -1,5 +1,5 @@
 // Fixed-template tracks from scripts/track.py. Classic script after core.js; opt-in.
-// TRACKING.follow(label, 'assets/tracks.json', {offset:0, box:{x,y,w,h}, focus:[.5,.5], dx:0, dy:-40})
+// TRACKING.follow(label, 'assets/tracks.json', {offset:0, box:{x,y,w,h}, focus:[.5,.5], dx:0, dy:-40, hold:0})
 // Coordinates are STAGE pixels: attach label directly to C.stage, without an animated ancestor.
 // Fixed cover mapping only; do not combine with CAM.rig or a transformed recording layer.
 (() => {
@@ -38,15 +38,29 @@
     // Hide cropped-away subjects rather than pinning their label to the edge.
     return x < box.x || x > box.x + box.w || y < box.y || y > box.y + box.h ? null : { x, y };
   };
+  // hold: a dead zone in RECORDING px. The label stays at its anchor until the point leaves the zone, then re-anchors —
+  // for a subject at rest whose track still wobbles by a pixel or two (sensor noise, compression). Computed once over the
+  // whole track, in sample order, so a frame's answer never depends on seek order. A loss drops the anchor. Off by default:
+  // on a slow drift a dead zone turns smooth sub-pixel motion back into steps.
+  const held = (track, hold) => {
+    if (!(hold > 0)) return track;
+    let anchor = null;
+    const samples = track.samples.map((point) => {
+      if (point.x === null || point.y === null || point.status !== 'tracked') { anchor = null; return point; }
+      if (!anchor || Math.hypot(point.x - anchor.x, point.y - anchor.y) > hold) anchor = point;
+      return { ...point, x: anchor.x, y: anchor.y };
+    });
+    return { ...track, samples };
+  };
   const follow = (label, input, options = {}) => {
     let track = null;
     if (typeof input === 'string') {
       const ready = fetch(input).then((response) => {
         if (!response.ok) throw new Error('TRACKING: failed to load track');
         return response.json();
-      }).then((value) => { track = validate(value); });
+      }).then((value) => { track = held(validate(value), options.hold); });
       C.gates.push(ready);
-    } else track = validate(input);
+    } else track = held(validate(input), options.hold);
     C.reg(label, { o: 0 });
     let active = true;
     const hook = (time) => {

@@ -1,7 +1,9 @@
 # Mix music + sfx + voiceover → audio/mix.wav at -14 LUFS integrated, ≤ -1 dBTP, 48 kHz 24-bit. Run from the project root.
 #   python3 scripts/mix.py
-# Inputs (any may be missing except music): audio/music.wav, audio/sfx.wav, audio/sfx_bed.wav, audio/vo.wav
-# Levels in dB from timeline.json "mix": { "music": 0, "sfx": -3, "bed": 0, "vo": 0, "duck": true }
+# Inputs (any may be missing except music): audio/music.wav, audio/sfx.wav, audio/sfx_bed.wav, audio/paper.wav, audio/vo.wav
+# Levels in dB from timeline.json "mix": { "music": 0, "sfx": -3, "bed": 0, "vo": 0, "duck": true }; "paper" trims paper.wav against "sfx"
+# Kit stems (sfx_kit.mjs), if present: audio/sfx_kit.wav on the SFX level, in the room ("sfx_kit" trims it against "sfx"),
+# audio/bed_kit.wav on the music level, ducked under the voice like the music ("bed_kit" trims it against "music")
 # sfx_bed.wav is the world bed (sfx.mjs, timeline "beds"): its own stem, no room, not ducked; it is never a hit and counts
 # as background in both checks below.
 # Polish (timeline.json "mix", all on by default, false to switch off), plain ffmpeg filters, no extra dependencies:
@@ -21,7 +23,7 @@ import json, os, subprocess, sys
 TL = json.load(open('timeline.json'))
 DUR = float(TL['duration'])
 LV = {'music': 0.0, 'sfx': -3.0, 'bed': 0.0, 'vo': 0.0, 'duck': True, 'voice_chain': True, 'room': 0.08, 'room_tone': -60, 'pocket': True, 'glue': True, **(TL.get('mix') or {})}
-have = {k: os.path.exists(f'audio/{k}.wav') for k in ('music', 'sfx', 'sfx_bed', 'vo')}
+have = {k: os.path.exists(f'audio/{k}.wav') for k in ('music', 'sfx', 'sfx_bed', 'paper', 'sfx_kit', 'bed_kit', 'vo')}
 if not have['music']: raise SystemExit('audio/music.wav missing (python3 scripts/music.py, or copy the supplied track there)')
 
 
@@ -62,13 +64,19 @@ inp('music', LV['music'])
 chains[-1] = chains[-1].replace('[music]', f",afade=t=out:st={DUR - 0.3}:d=0.3{',equalizer=f=2500:t=q:w=0.7:g=-3' if LV['pocket'] and have['vo'] else ''}[music]")
 if have['sfx']: inp('sfx', LV['sfx'], room=True)
 if have['sfx_bed']: inp('sfx_bed', LV['bed'])
+# paper.wav: the flaps of the papercraft worlds (papercraft_audio.mjs), its own stem on the SFX level, in the room
+if have['paper']: inp('paper', LV['sfx'] + float(LV.get('paper', 0)), room=True)
+if have['sfx_kit']: inp('sfx_kit', LV['sfx'] + float(LV.get('sfx_kit', 0)), room=True)
+if have['bed_kit']: inp('bed_kit', LV['music'] + float(LV.get('bed_kit', 0)))
 if have['vo']:
     inp('vo', LV['vo'], mono_to_stereo=True, pre=VOICE, room=True)
     if LV['duck']:
-        chains.append('[vo]asplit[vo_out][vo_key]')
+        chains.append('[vo]asplit=3[vo_out][vo_key][vo_key2]' if have['bed_kit'] else '[vo]asplit[vo_out][vo_key]')
         chains.append('[music][vo_key]sidechaincompress=threshold=0.04:ratio=4:attack=15:release=280:makeup=1[music_out]')
+        if have['bed_kit']: chains.append('[bed_kit][vo_key2]sidechaincompress=threshold=0.04:ratio=4:attack=15:release=280:makeup=1[bed_kit_out]')
 ducked = have['vo'] and LV['duck']
-labels = (['[music_out]'] if ducked else ['[music]']) + (['[sfx]'] if have['sfx'] else []) + (['[sfx_bed]'] if have['sfx_bed'] else []) + ((['[vo_out]'] if ducked else ['[vo]']) if have['vo'] else [])
+labels = ((['[music_out]'] if ducked else ['[music]']) + (['[sfx]'] if have['sfx'] else []) + (['[sfx_bed]'] if have['sfx_bed'] else []) + (['[paper]'] if have['paper'] else [])
+          + (['[sfx_kit]'] if have['sfx_kit'] else []) + ((['[bed_kit_out]'] if ducked else ['[bed_kit]']) if have['bed_kit'] else []) + ((['[vo_out]'] if ducked else ['[vo]']) if have['vo'] else []))
 TONE = f";anoisesrc=c=pink:a=1:seed=7:d={DUR}:r=48000,lowpass=f=4000,volume={LV['room_tone']}dB,aformat=channel_layouts=stereo[tone]" if LV['room_tone'] is not None and LV['room_tone'] is not False else ''
 if TONE: labels.append('[tone]')
 GLUE = ',acompressor=threshold=0.125:ratio=1.8:attack=30:release=200:makeup=1' if LV['glue'] else ''
@@ -94,6 +102,7 @@ for _ in range(3):
     if abs(I + 14) <= 0.15: break
     gain += -14 - I
 bed_lv = f" / bed {LV['bed']}" if have['sfx_bed'] else ''
+bed_lv += ''.join(f" / {k} {'music' if k == 'bed_kit' else 'sfx'}{float(LV.get(k, 0)):+g}" for k in ('sfx_kit', 'bed_kit') if have[k])
 print(f"audio/mix.wav  inputs: {', '.join(k for k, v in have.items() if v)}  levels music {LV['music']} / sfx {LV['sfx']}{bed_lv} / vo {LV['vo']} dB"
       f"{'  (music ducked under VO)' if have['vo'] and LV['duck'] else ''}")
 print(f'integrated {I:.1f} LUFS (target -14)   true peak {TP:.1f} dBTP (limit -1)   gain {gain:+.1f} dB into the limiter')

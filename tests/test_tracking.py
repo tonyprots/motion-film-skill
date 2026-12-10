@@ -36,14 +36,27 @@ class TrackingTest(unittest.TestCase):
         tracker = self.tracker()
         image = np.clip(self.frame(35, 34).astype(float)*.8+20, 0, 255).astype(np.uint8)
         result = tracker.step(image)
-        self.assertEqual((result['x'], result['y']), (45, 44))
+        self.assertAlmostEqual(result['x'], 45, delta=.05)
+        self.assertAlmostEqual(result['y'], 44, delta=.05)
         self.assertGreater(result['confidence'], .99)
+
+    def test_slow_drift_is_followed_below_a_pixel(self):
+        # a textured subject drifting 0.25 px per frame: whole-pixel peaks would report it as stairs (a label jumps)
+        yy, xx = np.mgrid[0:100, 0:140].astype(np.float64)
+        def frame(cx):
+            dx, dy = xx - cx, yy - 50
+            return np.clip(128 + 110 * np.exp(-(dx * dx + dy * dy) / 2 / 9 ** 2) * np.sin(dx / 1.6) * np.cos(dy / 1.9), 0, 255).astype(np.uint8)
+        tracker = track.Tracker(frame(60), (48, 38, 24, 24), search=10)
+        xs = [tracker.step(frame(60 + .25 * i))['x'] for i in range(1, 13)]
+        for i, x in enumerate(xs, 1):
+            self.assertAlmostEqual(x - 60, .25 * i, delta=.1)
+        self.assertLess(max(abs(b - a) for a, b in zip(xs, xs[1:])), .5)
 
     def test_occlusion_is_null_and_recovery_requires_two_good_frames(self):
         tracker = self.tracker()
         self.assertIsNone(tracker.step(self.frame(visible=False))['x'])
         self.assertIsNone(tracker.step(self.frame(34))['x'])
-        self.assertEqual(tracker.step(self.frame(36))['x'], 46)
+        self.assertAlmostEqual(tracker.step(self.frame(36))['x'], 46, delta=.05)
 
     def test_long_loss_is_not_reacquired_as_a_similar_object(self):
         tracker = self.tracker(max_gap=2)
@@ -105,7 +118,8 @@ class TrackingTest(unittest.TestCase):
             self.assertEqual((result['source']['width'], result['source']['height']), (140,100))
             self.assertEqual(len(result['samples']), 12)
             for index, sample in enumerate(result['samples']):
-                self.assertEqual((sample['x'], sample['y']), (40,50+index))
+                self.assertAlmostEqual(sample['x'], 40, delta=.05)
+                self.assertAlmostEqual(sample['y'], 50+index, delta=.05)
 
 
 if __name__ == '__main__':

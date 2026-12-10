@@ -94,6 +94,10 @@ word costs one re-render, not a new roll of the dice.
 
 The approval steps are real stops: the agent waits for you before any credits are spent.
 
+## New in v1.14.0
+
+Build a whole film, or single scenes, as a [pop-up papercraft world](reference/PAPERCRAFT.md), and use [paper transitions, camera moves, film layers and torn titles](reference/PAPERCUT.md) in ordinary scenes: a tape pull, a stamp, a keyhole, a page turn, a pop-up book, plus 24 paper backdrops and a procedural SFX and music-bed library. New checks catch what static frames miss: `review.py` flags flicker on near-still frames and a jump right before a cut, and `review.py --flicker` checks a single clip. Tracking follows sub-pixel drift without stepping, `depthPhoto` no longer shimmers on large photos, and the asset inventory warns about unregistered media and images inlined into the film.
+
 ## New in v1.13.0
 
 Plan [set pieces](reference/SETPIECES.md): scenes staged as a world, not as cards. The catalog ranks devices by ambition and maps a quantity to a staging: a bar that rises above the clouds, a frame that tears in two, a slide that slams down as a slab, a flight over the sea past earlier slides. The engine adds the kits for them: sky, clouds and sea, material transitions that start from the exact last frame of the scene, a growing tree and a starfield ([Worlds and set pieces](reference/ENGINE.md#worlds-and-set-pieces-libworldjs-libmaterialjs-libsetpiecesjs)). `C.sim` runs stateful physics as a function of time, so motion blur, `--verify` and parallel workers see the same state. `render.mjs --perf` forecasts the render time before the draft. Material sounds and world beds are a trial: off by default and not yet approved by ear.
@@ -115,7 +119,7 @@ Requirements: **macOS or Linux**, **Node 22+**, **Python 3.11–3.13**, **ffmpeg
 ### Claude Code
 
 ```bash
-git clone --branch v1.13.0 --depth 1 https://github.com/tonyprots/motion-film-skill ~/.claude/skills/motion-film
+git clone --branch v1.14.0 --depth 1 https://github.com/tonyprots/motion-film-skill ~/.claude/skills/motion-film
 ```
 
 Restart Claude Code, then ask: *"Make a 90-second film from report.pdf for our leadership channel."*
@@ -123,7 +127,7 @@ Restart Claude Code, then ask: *"Make a 90-second film from report.pdf for our l
 ### Codex
 
 ```bash
-git clone --branch v1.13.0 --depth 1 https://github.com/tonyprots/motion-film-skill ~/.codex/skills/motion-film
+git clone --branch v1.14.0 --depth 1 https://github.com/tonyprots/motion-film-skill ~/.codex/skills/motion-film
 ```
 
 ### Any other agent
@@ -250,6 +254,12 @@ Smaller parts are adapted from huashu-art-motion (explainer grammars, MIT), Rend
 RemotionUI and onda (counter, kanban and chart layouts, MIT), HyperFrames (chart and wipe, Apache-2.0) and anidoodle
 (shape morphs and presenter hands, Apache-2.0). Icons come from Lucide, Tabler and Phosphor, extra objects from
 Noto Emoji (Apache-2.0); each pack keeps its licence beside the files.
+
+The pop-up papercraft world is the **papercraft** kit by xikhar ([xikhar/papercraft](https://github.com/xikhar/papercraft), MIT,
+`LICENSE-papercraft`), in `vendor/papercraft/`.
+Paper transitions, camera moves, film layers, the backdrop dioramas and the procedural sound library are ported from
+**papercut-explainer** by 0xS4N4TG ([0xS4N4TG/papercut-explainer](https://github.com/0xS4N4TG/papercut-explainer), MIT,
+`LICENSE-papercut-explainer`).
 
 What exactly came from where and what was changed: [`UPSTREAM.md`](UPSTREAM.md).
 

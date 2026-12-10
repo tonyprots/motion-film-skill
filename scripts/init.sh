@@ -24,7 +24,7 @@ cp "$SKILL"/engine/index.html "$SKILL"/engine/player.html "$SKILL"/engine/core.j
 cp "$SKILL"/engine/lib/*.js "$DEST"/film/lib/
 for f in pilot.mjs render.mjs render_safety.mjs png.mjs sync.mjs sfx.mjs sfx_world.mjs capture.mjs preset.mjs beats.py music.py music_source.py vo.py layout_vo.py captions.py \
          mix.py review.py tile.py voice.py extract_lines.py script_lint.py plan_check.py story_check.mjs scenes.mjs visualpack.py blindpack.py notes.py player.mjs static_files.mjs share.py sfx_fetch.py vision.py broll.py lottie.py overlay_prep.py \
-         stillness.py puppet_pack.py fonts.sh theme_pick.py post_pack.py assets.py compare.py track.py; do cp "$SKILL/scripts/$f" "$DEST/scripts/"; done
+         stillness.py puppet_pack.py fonts.sh theme_pick.py post_pack.py assets.py compare.py track.py papercraft.sh papercraft_audio.mjs sfx_kit.mjs; do cp "$SKILL/scripts/$f" "$DEST/scripts/"; done
 cp "$SKILL"/scripts/providers/*.py "$DEST"/scripts/providers/
 cp "$SKILL"/templates/brief.md "$SKILL"/templates/timeline.json "$SKILL"/templates/SCRIPT.md "$DEST"/
 cp "$SKILL"/templates/sfx_layout.py "$DEST"/scripts/
@@ -33,12 +33,15 @@ cp -R "$SKILL/library/assets/icons" "$DEST/assets/icons"
 cp -R "$SKILL/library/figures" "$DEST/assets/figures"   # ISO.figure sprites (scripts/figures_build.py)
 # extras: secondary objects (Noto Emoji, Apache-2.0): sync.mjs bundles only the ids the film names
 [ -d "$SKILL/library/assets/extras" ] && cp -R "$SKILL/library/assets/extras" "$DEST/assets/extras"
+# paper-diorama backdrops and film-look textures (papercut-explainer, MIT): PAPERCUT.backdrop / lensDirt / halftone / graphPaper
+[ -d "$SKILL/library/assets/backdrops" ] && cp -R "$SKILL/library/assets/backdrops" "$DEST/assets/backdrops"
+[ -d "$SKILL/library/assets/textures" ] && cp -R "$SKILL/library/assets/textures" "$DEST/assets/textures"
 # private puppet packs (never published, publish/guard_private.py): every local project can mount them
 [ -d "$SKILL/private/puppets" ] && mkdir -p "$DEST/assets/puppets" && cp -R "$SKILL/private/puppets/." "$DEST/assets/puppets/"
 cp "$SKILL/library/catalog.json" "$SKILL/library/registry-index.json" "$SKILL/library/source-index.json" "$DEST/docs/"
 cp "$SKILL/library/ports-manifest.json" "$DEST/docs/"
 mkdir -p "$DEST/docs/licenses"
-for f in LICENSE-rendercomp LICENSE-remotion-ui LICENSE-onda LICENSE-hyperframes LICENSE-anidoodle NOTICE-anidoodle; do cp "$SKILL/$f" "$DEST/docs/licenses/"; done
+for f in LICENSE-rendercomp LICENSE-remotion-ui LICENSE-onda LICENSE-hyperframes LICENSE-anidoodle NOTICE-anidoodle LICENSE-papercut-explainer; do cp "$SKILL/$f" "$DEST/docs/licenses/"; done
 printf '{ "type": "commonjs", "private": true }\n' > "$DEST"/package.json   # a parent "type": "module" breaks motion.test.js
 date -u +"created %Y-%m-%dT%H:%M:%SZ by motion-film init" > "$DEST"/.owner
 printf 'node_modules\n.venv\nrenders/\nreview/\naudio/vo/_*\n' > "$DEST"/.gitignore

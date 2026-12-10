@@ -54,7 +54,13 @@ the registry does not depend on the source website or API remaining available.
 - PASS: the registered file matches its SHA-256 and byte size.
 - FAIL: a file is missing, modified, or its path escapes the project. Exit code 1.
 - WARN: the license is unknown; exit code 0. This does not authorize publication.
-- NOT CHECKED: the registry is absent or empty. Unregistered files are not discovered automatically.
+- NOT CHECKED: the registry is absent or empty. The list of unregistered files (below) is printed in this case too.
+- WARN, inventory: a media file under `assets/` (image, video, sound, 3D model, HDR) that is not in the registry: where does
+  it come from? Folders the skill copies into the project itself (`backdrops`, `extras`, `figures`, `fonts`, `icons`,
+  `puppets`, `textures`) are skipped. A separate WARN covers images and video inlined into `film/*.js` and `film/*.html`
+  (`data:image/png`, `data:image/jpeg`, `data:video/…`): in a procedural film each such place must be explained or
+  registered as a file. Fonts and textures the scene draws at run time are not affected. A generated image cannot be
+  recognised automatically: this is a WARN, not a FAIL, and the decision stays with a person.
 
 Paths must be relative and stay inside the project. Absolute paths, `..`, and links outside the project are rejected.
 Internal symlinks are allowed; their targets are checked again on each `check` run.

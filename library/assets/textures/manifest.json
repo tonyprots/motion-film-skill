@@ -1,0 +1,28 @@
+{
+ "source": "https://github.com/0xS4N4TG/papercut-explainer",
+ "commit": "8d79194",
+ "license": "MIT",
+ "checked_on": "2026-11-29",
+ "items": [
+  {
+   "name": "graph-paper.jpg",
+   "upstream_path": "library/papercut/public/bg/textures/graph-paper.jpg",
+   "sha256": "7f56a218afa3a0e30aa280272f06d4c65470233dbb389c5e08922820afffc0fd"
+  },
+  {
+   "name": "halftone-scan.jpg",
+   "upstream_path": "library/papercut/public/bg/textures/halftone-scan.jpg",
+   "sha256": "cf974838fa122cf7da893c3ddfe5ad5742221a15e9b2ba0643b8fa12d3f7a66d"
+  },
+  {
+   "name": "lens-dirt.jpg",
+   "upstream_path": "library/papercut/public/bg/textures/lens-dirt.jpg",
+   "sha256": "67106a26a12615a17e1e38d5c64f9dffe501c2e51bc4a002cc2c1409631ebad1"
+  },
+  {
+   "name": "paper-scan-dark.jpg",
+   "upstream_path": "library/papercut/public/bg/textures/paper-scan-dark.jpg",
+   "sha256": "a598de76b866419fb1fb982047d45e5411d8df643ef48b15ab13c815db867e3c"
+  }
+ ]
+}

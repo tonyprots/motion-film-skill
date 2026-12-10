@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Opt-in local media registry. No network, downloads, global cache, or asset rewriting.
 assets.py add assets/image.png [--source URL] [--license SPDX] [--metadata local.json] [--refresh]
-assets.py check — missing registry is NOT CHECKED; missing/changed registered files are FAIL.
+assets.py check — missing registry is NOT CHECKED (unregistered media still listed); missing/changed registered files are FAIL;
+  media under assets/ outside the registry and raster/video data: URIs in film/*.js|html are WARN.
 """
 import argparse
 from datetime import datetime, timezone
@@ -147,10 +148,42 @@ def add(root, args):
                 'revisions': len(data['assets'][relative]), 'sha256': record['sha256'], 'size': record['size']}
 
 
+# Media inventory (2026-12-11, from a deck production where a helper slipped a generated photo into a build): every picture,
+# clip, sound or model under assets/ that is NOT in the registry, and every raster/video data: URI inlined into the film's
+# own code. Folders init.sh copies from the skill's library are the skill's, not the project's media, and are skipped.
+SHIPPED = {'backdrops', 'extras', 'figures', 'fonts', 'icons', 'puppets', 'textures'}
+MEDIA = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.heic', '.tif', '.tiff', '.bmp', '.mp4', '.mov', '.webm', '.mkv',
+         '.m4v', '.wav', '.mp3', '.m4a', '.aac', '.flac', '.ogg', '.glb', '.gltf', '.hdr', '.exr'}
+PAYLOAD = re.compile(r'data:(image/(?:png|jpe?g|webp|gif|avif)|video/[a-z0-9]+)', re.I)
+
+
+def unregistered(root, registered):
+    found = []
+    assets = Path(root) / 'assets'
+    if assets.is_dir():
+        for path in sorted(assets.rglob('*')):
+            rel = path.relative_to(root).as_posix()
+            if not path.is_file() or path.suffix.lower() not in MEDIA or path.relative_to(assets).parts[0] in SHIPPED:
+                continue
+            if rel not in registered:
+                found.append({'level': 'WARN', 'path': rel, 'reason': 'media file is not registered: where does it come from? (assets.py add … --source --license)'})
+    film = Path(root) / 'film'
+    if film.is_dir():
+        for path in sorted([*film.glob('*.js'), *film.glob('*.html')]):
+            hits = PAYLOAD.findall(path.read_text(encoding='utf-8', errors='replace'))
+            if hits:
+                kinds = sorted({h.lower() for h in hits})
+                found.append({'level': 'WARN', 'path': path.relative_to(root).as_posix(),
+                              'reason': f'{len(hits)} inlined data: payload(s) ({", ".join(kinds)}): register the source file instead, or justify it'})
+    return found
+
+
 def check(root):
     manifest = local_path(root, MANIFEST)
     if not manifest.exists():
-        return {'status': 'NOT CHECKED', 'reason': 'no opt-in assets/manifest.json', 'checks': []}
+        loose = unregistered(root, set())
+        return {'status': 'NOT CHECKED', 'reason': 'no opt-in assets/manifest.json', 'checks': [],
+                'unregistered': [item['path'] for item in loose]}
     data = load_manifest(manifest)
     checks = []
     for name, revisions in data['assets'].items():
@@ -165,6 +198,7 @@ def check(root):
             checks.append({'level': 'FAIL', 'path': name, 'reason': str(error)})
         if record['license'].strip().lower() in ('', 'unknown', 'unspecified'):
             checks.append({'level': 'WARN', 'path': name, 'reason': 'license is unknown; inspect the original source'})
+    checks.extend(unregistered(root, set(data['assets'])))
     levels = {item['level'] for item in checks}
     status = 'FAIL' if 'FAIL' in levels else 'WARN' if 'WARN' in levels else 'PASS' if checks else 'NOT CHECKED'
     return {'status': status, 'registered': len(data['assets']), 'checks': checks}

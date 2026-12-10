@@ -34,6 +34,38 @@ Dropped: Fish Audio voiceover (replaced by providers), `install.sh` (global inst
 `C.byDist`), exits at ≈ 0.65 of the entrance, accelerating (`C.ease.leave`, `TYPE.rise`). Material 3 and IBM Carbon
 curves come from their public specifications.
 
+## 2e. papercraft — MIT (xikhar/papercraft, commit 30e9aaf, v0.7.0) — `LICENSE-papercraft`
+2026-11-29: the pop-up papercraft world as a film mode and as single scenes. `vendor/papercraft/` is the repository's
+`skills/papercraft/` folder as is; `SKILL.md` is renamed `PAPERCRAFT.md` so it does not surface as a separate skill.
+Read and checked before install: no network except three.js from jsDelivr (here it comes from the toolchain's
+`node_modules`, 0.186.1 instead of 0.187.0: checked with frames and `--verify`); the scripts call only ffmpeg and
+headless Chrome. Changed in the kit: only `assets/templates/popup-3d/harness.js`, the lines marked `motion-film`: the
+`?film` switch (the frame is exactly `?size`, pinned to the iframe's corner even while the scene is hidden, no live
+loop) and `__papercraft.seek(t, hz)`, frame t as a function of t on a fixed step grid. Ours: `engine/lib/papercraft.js`,
+`templates/papercraft/` (`bridge.js`, the world skeleton), `scripts/papercraft.sh`, `scripts/papercraft_audio.mjs`,
+the `paper` stem in `mix.py`, the `"papercraft"` flag in `render.mjs`, `reference/PAPERCRAFT.md`.
+
+## 2f. papercut-explainer — MIT (0xS4N4TG/papercut-explainer, commit 8d79194) — `LICENSE-papercut-explainer`
+2026-11-29: procedural sound. Copied into `library/audio/`: `engine.js`, 62 of the 79 `sfx/*.js` files (unchanged)
+and all 8 `beds/*.json` presets. Not taken: 17 air and transition sounds built on noise sweeps (whoosh, zoom, whip,
+slide, curtain, cut, toss, page-flip, tape-peel, burn-away, fire-flare, crowd-roar, fizz, slosh, splash, poof,
+scratch); such sounds are banned here, see the header of `sfx.mjs`. The two changes to `engine.js` are listed in its
+header: `makeKit` gained `out` and `seed`, and `window.PapercutAudio` is exported at the end. Their puppeteer-core
+`render.mjs` was not taken; our `scripts/sfx_kit.mjs` renders with Playwright. The `--min-gap` idea comes from
+`sfxMinGapMs` in their `tools/cues.py`; the code is written here. Ours: `scripts/sfx_kit.mjs`, the `sfx_kit` and
+`bed_kit` stems in `mix.py`, the section in `reference/AUDIO.md`.
+
+2026-11-29: camera, paper transitions, film layers, titles, backdrops. The code was rewritten for our engine (DOM,
+functions of t, seconds instead of 30 fps frames, geometry from `C.W`/`C.H`), not copied. From `kit/paper/camera.tsx`:
+`engine/lib/camera-moves.js`, twelve `CAM.*` moves. From `transitions.tsx`, `look.tsx`, `hook.tsx`, `overlays.tsx` and
+`proof.tsx`: `engine/lib/papercut.js` (`window.PAPERCUT`) with seven transitions, film layers and titles. Constants,
+curves, palettes and the curl geometry come from there. Copied unchanged: 24 backdrops
+`library/papercut/public/bg/*.jpg` with `_sheet.jpg` and `backdrops.json` → `library/assets/backdrops/`, and four
+textures → `library/assets/textures/`; hashes are in each folder's `manifest.json`. `tools/textures.py` is copied as
+`scripts/textures.py` with other paths; a re-run reproduces the files byte for byte. Ours: `reference/PAPERCUT.md`,
+`library/catalog.json` entries (`cam:*`, `papercut:*`, `backdrop:papercut:*`, `texture:papercut:*`), copying of
+backdrops and textures in `scripts/init.sh`.
+
 ## 2c. Scene and SVG library — 2026-10-26
 
 `engine/lib/blocks.js` adapts selected formulas/layouts from RenderComp/free-remotion-templates (KPI odometer, MIT,
@@ -74,3 +106,4 @@ FK rig are not bundled.
 ## Updating from upstream
 Kit: diff a new archive against the checksums from the review, re-read changed scripts in full, re-apply the edits listed
 above by hand. voice-film: diff against commit 7a4ce65 for the three files in §2.
+papercraft: the steps are in `reference/PAPERCRAFT.md`, "Updating the kit".

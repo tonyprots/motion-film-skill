@@ -300,6 +300,18 @@ screenshot on its screen. `engine/lib/gl.js` (three.js MIT, postprocessing Zlib 
 - Never: TAA and temporal effects, accumulation between frames, `clock.getDelta()`, unseeded `Math.random`, your own `requestAnimationFrame`.
   Metal and the software rasteriser give different pixels: one backend per film (`webgl` in the timeline guarantees it).
 - Heavy: every motion-blur sub-frame renders the scene again. Keep the scene simple on fast 3D moves.
+- **Flicker** (2026-12-11, a lesson from a cinematic deck: a viewer, not a check, found shimmering floors, monitors and metal).
+  MSAA smooths edges, not a highlight inside the shader or fine detail. On a moving camera: metal and lacquer roughness at
+  least 0.35; `L.physical()` defaults to a sharp clearcoat (`clearcoatRoughness: 0.1`), so pass `clearcoatRoughness: 0.3`
+  or `clearcoat: 0` for a moving camera; in your own shader, `roughness = max(roughness, length(fwidth(normal)) * k)`.
+  Remove thin emissive edges, grids, wires and fine rails from wide shots, or replace them with a mipmapped texture
+  (`generateMipmaps`, `LinearMipmapLinearFilter`, anisotropy — as `uiShot` and `depthPhoto` do). Motion blur does not save a
+  slow move: on small motion the render takes only 2 sub-frames (`subFrames` in `render.mjs`), and that is where shimmer shows
+  most. Check from the scene's first build: a clip of its slowest move and
+  `python3 scripts/review.py --flicker renders/clip_<fmt>_<a>-<b>.mp4` (WARN with a frame triplet; contact sheets cannot see flicker).
+- **Labels on 3D objects.** A DOM label placed from an object's projection is computed in `L.late`, after this frame's camera
+  is set; a projection in `L.frame` before the camera moves lags one frame and jitters. Anchor the label to the object's rest
+  point without its sway (idle, breathing), and once the camera settles, to that stop's pose, not to the noise of motion.
 - Living background: `meshBackground(sceneRoot, ['#f6f5f1', '#fbe0d2', '#ffffff', '#f4c3ab'], { speed, radius, seed })` — a soft
   gradient under the scene's DOM that drifts slowly with t. The first colour is the ground, the rest are soft lights over it. Keep the
   palette tonal: one accent plus neutrals; a blue-to-purple wash reads as stock. Works without `layer()`, but needs `"webgl": true`.
@@ -335,6 +347,15 @@ Kits for set pieces: sky, clouds, sea, the frame as material, a tree, a universe
 - **`C.sim`** (the API table above) — for dominoes, a chain, scraps, a swarm: anything whose next state depends on the previous one.
 - Verified on the 2026-11-28 demo: a world above the clouds, a flight over the sea, three transitions, a tree, a universe — on frames;
   `C.sim` and `C.path` — by the tests in `engine/lib/motion.test.js`.
+
+## Papercraft world (`lib/papercraft.js`, `PAPERCRAFT`)
+A pop-up world from the `vendor/papercraft` kit: the page `film/paper/<world>/` in an iframe the size of its frame
+(`sh scripts/papercraft.sh add <world>`). `PAPERCRAFT.film({ world, from, to })` is its own scene under the whole stretch;
+`PAPERCRAFT.stage(root, { world, from, to, w, h, z, offset, hz, query })` goes in a scene's `build()`, with `P.seek(t)` in `run()`.
+Frame 0 waits for the world's build (`C.gates`); the world steps a fixed clock from `restart()`, so frame t is the same in
+any order. `"papercraft": true` in `timeline.json` turns on the GPU render (not `"webgl"`: that waits for `film/gl.js`).
+Voice marks inside the world: `at('<mark>')` from `papercraft/bridge.js`. Fold sounds: `scripts/papercraft_audio.mjs` →
+`audio/paper.wav`. Everything else: `reference/PAPERCRAFT.md`.
 
 ## GSAP (kinetic type)
 GSAP 3 is in the shared toolchain, including SplitText, DrawSVG, MorphSVG ("no charge" licence, commercial use allowed).
@@ -379,6 +400,9 @@ A UI screenshot, text, a logo, a chart — never: a cutout gives a halo, paralla
 - In `film/gl.js`: `await depthPhoto(sceneRoot, 'assets/shots/x.jpg', 'assets/shots/x.depth.png', { box, move: (t) => ({ x, y, z }) })` —
   `z` 0 to 1 = push-in, `x`/`y` = drift; `amount` 0.02 (≤ 0.03), `focus` 0.5 = the depth that stays put. Needs `"webgl": true`.
 `vision.py` refuses a screenshot or a graphic (over 30 % perfectly flat pixels); `--force` only if it really is a photo.
+`depthPhoto` filters a photo larger than the frame with mipmaps (2026-12-11): without them a 6000 px photo in a 1920 frame
+made moiré that crawled with the parallax (measured: high-frequency junk 24.2 → 3.4, temporal shimmer 2.90 → 0.19). No need to
+shrink photos beforehand.
 
 ## A screen in 3D (`uiShot`, `lib/gl.js`)
 Off by default: one or two scenes per film, only where the screen is the scene's point, with a `uiShot` note in the

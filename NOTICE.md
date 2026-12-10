@@ -30,6 +30,16 @@ Curve values (`kit.*`), reaction offsets and the distance-to-duration formula in
 come from [hughminhphan/motion-kit](https://github.com/hughminhphan/motion-kit), Copyright (c) 2026 Hugh Phan, MIT
 (`LICENSE-motion-kit`).
 
+## papercraft — Shikhar (MIT)
+`vendor/papercraft/` is [xikhar/papercraft](https://github.com/xikhar/papercraft) (commit 30e9aaf), Copyright (c) 2026
+Shikhar, MIT (`LICENSE-papercraft`); changes are marked `motion-film` in `assets/templates/popup-3d/harness.js`.
+
+## papercut-explainer — sanat (MIT)
+From [0xS4N4TG/papercut-explainer](https://github.com/0xS4N4TG/papercut-explainer) (commit 8d79194), Copyright (c) 2026
+sanat, MIT (`LICENSE-papercut-explainer`): `library/audio/` (sound engine, SFX and beds), `library/assets/backdrops/`,
+`library/assets/textures/`, `scripts/textures.py`, and the ported code in `engine/lib/camera-moves.js` and
+`engine/lib/papercut.js`. Details in `UPSTREAM.md` §2f.
+
 ## Hershey fonts — A. V. Hershey, U.S. National Bureau of Standards (public domain)
 `engine/lib/hand-glyphs.js` holds glyph strokes of the Hershey vector fonts (1967), read out of the tables built into R
 by `scripts/hand_glyphs.R` and `scripts/hand_glyphs.py`; no R or plotutils code is included. See `NOTICE-hershey`.

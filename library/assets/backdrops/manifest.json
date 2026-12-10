@@ -1,0 +1,133 @@
+{
+ "source": "https://github.com/0xS4N4TG/papercut-explainer",
+ "commit": "8d79194",
+ "license": "MIT",
+ "checked_on": "2026-11-29",
+ "items": [
+  {
+   "name": "_sheet.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/_sheet.jpg",
+   "sha256": "ae535d9d88e8a53c8d6ff74f48306f42a7b4a04f1fd8bb0eeae39e80141f5239"
+  },
+  {
+   "name": "airport-gate.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/airport-gate.jpg",
+   "sha256": "6f2c8929c72883a058ed9e145e4127a6e34c5e4f271547be37277816ff759fa5"
+  },
+  {
+   "name": "art-gallery.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/art-gallery.jpg",
+   "sha256": "b9c16399735a2219d3644a880c3d93b6d54ca17faeb68575b29be58c3ae2f328"
+  },
+  {
+   "name": "bank-vault.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/bank-vault.jpg",
+   "sha256": "b2b2e49dd4df50c28c5f6261bb1e5aa89e8f15a611367def4c4636a867de4fa2"
+  },
+  {
+   "name": "bedroom-day.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/bedroom-day.jpg",
+   "sha256": "66eeb4678d19a84f8daac32d7ca45c68baa79ff57b22d2b894a6098419b9f714"
+  },
+  {
+   "name": "cafe.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/cafe.jpg",
+   "sha256": "f8a0ad65a801bf969cb6ea6d47c4b8aba35688f7a171baf3d5a07662f26407f9"
+  },
+  {
+   "name": "city-street-night.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/city-street-night.jpg",
+   "sha256": "5b33853af7323479e59b81ec93f88b1e2b228eb3b1f694fcded6253f40b5df20"
+  },
+  {
+   "name": "classroom.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/classroom.jpg",
+   "sha256": "1fb39c32c59c095e8c1efd51e2d9bfc831b7980faa65b6376140e9e9e8e5435d"
+  },
+  {
+   "name": "courtroom.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/courtroom.jpg",
+   "sha256": "8ec0c6a311b07aaf67ecfa6b672de1261a3363114c3e03150903105206637e2f"
+  },
+  {
+   "name": "diner.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/diner.jpg",
+   "sha256": "59d426a8e35fd61bbaccdf292572f3b1a2e911d63804d10e494294c9b6e17a95"
+  },
+  {
+   "name": "gallery-lobby.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/gallery-lobby.jpg",
+   "sha256": "32c6b08609dbeda5c9dd4fb0e8b16f24c259b014a60980656fb4d3a782ba76d1"
+  },
+  {
+   "name": "gamer-bedroom.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/gamer-bedroom.jpg",
+   "sha256": "725379b19eac7ed233712ce6e57a65ce7797b5e294e6457e0302ca105c87f47b"
+  },
+  {
+   "name": "garage-workshop.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/garage-workshop.jpg",
+   "sha256": "56cba6e20c744cd35498c5f549b27b875e4b8f0a8df42f424cde40c49c8923f3"
+  },
+  {
+   "name": "home-office-day.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/home-office-day.jpg",
+   "sha256": "1a56fc590933ca3bf426f3b54799b260de0c678fe6c3b4dee13b07aaf056abb1"
+  },
+  {
+   "name": "kitchen.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/kitchen.jpg",
+   "sha256": "b918b76c1f00f3bb847cecb916cb70d856be95c239a67b2adc31907981a3a538"
+  },
+  {
+   "name": "lab.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/lab.jpg",
+   "sha256": "d08cc8545e19499b1f83af5e030557d3dda70f1c257311c1551b4f0e4e785b09"
+  },
+  {
+   "name": "library.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/library.jpg",
+   "sha256": "5874b57981f3f74a30288ecd746f45d007034bd720fa236ae8bf99761ff0e81e"
+  },
+  {
+   "name": "mission-control.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/mission-control.jpg",
+   "sha256": "f23c88c52d730f31841352018273f71f8e66e25732812549a0246c55c76e7b13"
+  },
+  {
+   "name": "park-day.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/park-day.jpg",
+   "sha256": "71210cc2f93a2d2c4ff199c21777e262669c7c9a85fa4540317930a7ef4ed2ca"
+  },
+  {
+   "name": "rooftop-day.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/rooftop-day.jpg",
+   "sha256": "46bf6bccd63e11070f8dd3c3d6215916ea47aba0d6fff2fb227b7e2ce51916b4"
+  },
+  {
+   "name": "server-room.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/server-room.jpg",
+   "sha256": "c3338226fb8970cbc4084151a88c8c629b61a9695a613e45e26cef02360deee8"
+  },
+  {
+   "name": "stage-spotlight.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/stage-spotlight.jpg",
+   "sha256": "698e4b56f0fc5ded0e3df8a153d62ce5e12c3cdf051f89292eac39477d75687c"
+  },
+  {
+   "name": "startup-office.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/startup-office.jpg",
+   "sha256": "2d44056a41c891633d63473a0d0af91442cd132020a713f0d3af47bceb2a03e7"
+  },
+  {
+   "name": "subway-platform.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/subway-platform.jpg",
+   "sha256": "31f4f2b78cfb4e18cd9fe02a47703c7930831a0d3fe8f5ca90ff4b31395fe5cc"
+  },
+  {
+   "name": "warehouse.jpg",
+   "upstream_path": "library/papercut/public/bg/backdrops/warehouse.jpg",
+   "sha256": "a78017d62ec4296effc76589bfc4acbf78cd90fd51f9e100d6ffe746f6568328"
+  }
+ ]
+}

@@ -85,7 +85,15 @@ class Tracker:
         if status != 'tracked':
             return {'x': None, 'y': None, 'confidence': round(score, 4), 'margin': round(margin, 4), 'status': status}
         self.x, self.y = x, y
-        return {'x': x + self.width / 2, 'y': y + self.height / 2,
+        # Sub-pixel peak: a parabola through the score and its two neighbours on each axis. Without it a slow drift is
+        # reported in whole analysis pixels (3 source px at 1920 → 640), and a label that follows it climbs stairs
+        # (measured 2026-12-11: 0.25 px/frame drift → seven 3 px jumps; with the fit, steps follow the drift).
+        def offset(m, c, p_):
+            d = m - 2 * c + p_
+            return 0.0 if d >= 0 else max(-.5, min(.5, .5 * (m - p_) / d))
+        fx = offset(scores[py, px - 1], score, scores[py, px + 1]) if 0 < px < scores.shape[1] - 1 else 0.0
+        fy = offset(scores[py - 1, px], score, scores[py + 1, px]) if 0 < py < scores.shape[0] - 1 else 0.0
+        return {'x': x + fx + self.width / 2, 'y': y + fy + self.height / 2,
                 'confidence': round(score, 4), 'margin': round(margin, 4), 'status': status}
 
 

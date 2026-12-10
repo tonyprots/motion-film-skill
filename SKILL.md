@@ -1,6 +1,6 @@
 ---
 name: motion-film
-description: "Voice-led motion-graphics film (30 s – 4 min) built in code: story and script first, then an AI voice or own recordings, chosen graphics and speech-led editing, real interface, captions, a score, independent critic rounds, 16:9 + 9:16. Use when asked to \"make a video / film / explainer\", for a promo, a product or research film, a video summary, a vertical Reels/Shorts film, turning a report or deck into a video. Also graphics over a finished recording and a 4–14 s loop without a voice (GIF, MP4). Not for screen recordings or music clips."
+description: "Voice-led motion-graphics film (30 s – 4 min) built in code: story and script first, then an AI voice or own recordings, chosen graphics and speech-led editing, real interface, captions, a score, independent critic rounds, 16:9 + 9:16. Use when asked to \"make a video / film / explainer\", for a promo, a product or research film, a video summary, a vertical Reels/Shorts film, turning a report or deck into a video. Also a pop-up papercraft world for the whole film or for single scenes, graphics over a finished recording and a 4–14 s loop without a voice (GIF, MP4). Not for screen recordings or music clips."
 ---
 
 # Motion film
@@ -16,14 +16,16 @@ Generated video bridges are a separate paid option on request, with their own ch
 
 Sources and credits: `UPSTREAM.md` and `README.md`.
 
-`<skill>` = this folder. Project commands run from the project root.
+`<skill>` = this folder. Project commands run from the project root. The shell's working folder may reset between calls
+(always for subagents): start every command with `cd <absolute project path> && …`.
 
 **Read by stage:** start with `reference/RULES.md`. At step 2 read `reference/STORY.md`, the selected card in
 `reference/FORMATS.md`, the style switches in `reference/STYLES.md` and the set pieces in `reference/SETPIECES.md` (a device generator: worlds, camera flights, the frame as material). At step 4 read AUDIO.md section 1 and the selected provider in `reference/PROVIDERS.md`;
-other audio sections belong to steps 6 and 8. While building, read the relevant API in `reference/ENGINE.md`;
+other audio sections belong to steps 6 and 8. While building, read the relevant API in `reference/ENGINE.md` (it is large: first `grep -n '^## ' reference/ENGINE.md`,
+then only the section you need, by offset; never the whole file);
 prop recipes and visual coverage are in `reference/PROPS.md`. For scenes and graphics, read `reference/LIBRARY.md` and search with `scripts/scenes.mjs` before building. Read `reference/CRITIQUE.md` before critique and
 `reference/BLIND.md` before the blind read. Read `reference/EXPLAINERS.md` only for an explainer format.
-Read `reference/GENERATED.md` only when generated inserts or hybrid video are requested. Read `reference/ASSETS.md` to register selected media and check their integrity, and `reference/TRACKING.md` for a label following a detail in existing video. Do not preload every reference.
+Read `reference/GENERATED.md` only when generated inserts or hybrid video are requested. Read `reference/ASSETS.md` to register selected media and check their integrity, and `reference/TRACKING.md` for a label following a detail in existing video. Read `reference/PAPERCRAFT.md` when the film or some of its scenes are a pop-up papercraft world; open `vendor/papercraft/` only through its links. Do not preload every reference.
 
 **Update notice.** At the start of every session with this skill run `python3 <skill>/scripts/update_check.py` (instant;
 it asks GitHub at most once a week, `scripts/init.sh` runs it too). If it prints a line, a newer release is out: tell the
@@ -75,7 +77,9 @@ Before sending, check the script against the sources: every name, person and lis
 same wording (`reference/STORY.md` → "Source only").
 Send the user the script and, under it, the **reading risks**: 1–3 wrong readings a viewer could take from the text (lines next
 to each other compare products, an item with no context) and conflicts with the STORY rules (a second ending after the ask,
-voice beyond the sources). The user decides each one before voicing, not after the blind read.
+voice beyond the sources). For the main metaphor and the set pieces add the reading risks of the picture: what it says
+without its caption and which unwanted associations it carries (gambling, disease, violence, someone else's brand). The user
+decides each one before voicing, not after the blind read.
 **Wait for an explicit OK.** No audio before it.
 
 **Early trial before finished production.** Test two uncertainties: whether the shot sequence works and whether the
@@ -153,7 +157,9 @@ Generated music costs credits: ask first.
 **Before full production, test motion:** make a short continuous pilot of the hardest action or transition in both formats. Runnable examples and a picture-only check are in `reference/PILOT.md`. Resolve unclear action before repeating its mechanics throughout the film.
 
 **Styleframes before finished animation.** For key scenes (for example the hook, UI, data, climax, end card) build the closing frame — no
-animation, both formats, real fonts and media. List their marks in `timeline.json` `"styleframes"`; `render.mjs --frames` builds
+animation, both formats, real fonts and media. **No stand-ins on a showing:** a frame the user sees (the board, a round report,
+the quick route) holds no bare primitives without their own material, no grey-white "studio" in place of a world, no flat
+`MeshBasicMaterial` in place of physical objects; temporary material is marked TEMP and stays off the board. List their marks in `timeline.json` `"styleframes"`; `render.mjs --frames` builds
 `review/styleframes/board.jpg` (one row per frame, formats side by side).
 **Compare different answers if the early trial has not selected a direction.** For example, build three clearly different hook frames within
 the approved style guide: another composition, type scale, place for the hero and the accent — not three shades of one frame. In
@@ -170,6 +176,8 @@ a cutout or 2.5D depth for a photo (`scripts/vision.py`); a screen in 3D with de
 Set pieces from the shotlist are built with the engine kits (ENGINE.md "Worlds and set pieces": `world`, `sea`, `materialCut`, `card`,
 `tree`, `starfield`, `C.sim`, `C.path`); frames for the transition and the cards are `"plates"` in `timeline.json`. Measure the scene's cost
 with `render.mjs --perf` on a styleframe, before the draft.
+**Papercraft world**: the whole film's mode or single scenes (`PAPERCRAFT.film` / `PAPERCRAFT.stage`, `scripts/papercraft.sh add`):
+`reference/PAPERCRAFT.md`; its paper spec joins the step 5 style guide.
 
 After choosing the shot, find a suitable implementation: `node scripts/scenes.mjs search "words"` (what exists: `reference/LIBRARY.md`, isometric figures in its "Figures"; presenter,
 objects and causal links: `reference/EDITORIAL.md`; a prop action: `reference/PROPS.md`). Never replace real UI with these
@@ -185,6 +193,9 @@ node scripts/render.mjs --sheet --all          # LOOK at review/sheets/*.jpg
 node scripts/render.mjs --at 33.2,33.25 [--fmt 9x16]
 node scripts/render.mjs --range 30,36          # motion check, blurred
 ```
+A scene with a WebGL layer or a depth photo is checked in motion from its first build, not before the showing: a clip of its
+slowest move (`--range a,b`) and `python3 scripts/review.py --flicker renders/clip_<fmt>_<a>-<b>.mp4`. Contact sheets do
+not show flicker (ENGINE.md "WebGL layer", "Flicker").
 Once per project: `node scripts/render.mjs --verify --all` (all probes identical).
 On-screen text and cuts are checked by machine before the critic sees them: `render.mjs --lint --all` and
 `render.mjs --seams --all`. Lint also catches overlaps (text on text, on an icon, under a stamp — PROBLEM
@@ -196,17 +207,22 @@ With a presenter, lay the frame out by the zones in EDITORIAL.md "Frame layout w
 ## 8. Sound
 Copy-edit `scripts/sfx_layout.py` (one line per sound, hits on the landing beat), then
 `.venv/bin/python scripts/sfx_layout.py && node scripts/sync.mjs && node scripts/sfx.mjs && .venv/bin/python scripts/mix.py`.
+With a papercraft world, run `node scripts/papercraft_audio.mjs` before `mix.py` (the folds' rustle in `audio/paper.wav`, PAPERCRAFT.md "Sound").
 `mix.py` prints the voice's headroom over the bed per phrase (in the speech band; < 12 dB is a warning, < 6 dB an error) and the
 hits that land on speech. Then `python3 scripts/voice.py check-mix`: every phrase is transcribed from the final mix, as the viewer will hear it.
 Check the plan before the render: `python3 scripts/plan_check.py` over the timeline, cues, voice and captions; fix a FAIL, go through every WARN.
 
 ## 9. Critique rounds — before the user sees anything
-If selected media are registered (`assets/manifest.json`), run `python3 scripts/assets.py check` before each round:
-resolve FAIL results and unknown licenses; this check covers only registered files.
+Before each round run `python3 scripts/assets.py check`: resolve FAIL results and unknown licenses. Media in `assets/` outside
+the registry and inlined `data:` images and video in `film/` are WARN: name the source and register it, or justify it.
+Without a registry (`assets/manifest.json`) the status is NOT CHECKED, but the `unregistered` list is printed: read it anyway.
 Each round:
-1. `node scripts/render.mjs --story --all && node scripts/render.mjs --draft --all && .venv/bin/python scripts/review.py <N> --draft && node scripts/render.mjs --sheet --all && node scripts/render.mjs --lint --all && node scripts/render.mjs --seams --all && python3 scripts/plan_check.py`.
-   `review.py` prints gates: fix a FAIL before the critic, name a NOT CHECKED in the report; a check that checked nothing
-   does not count as clean.
+1. `node scripts/render.mjs --story --all && node scripts/render.mjs --draft --all; .venv/bin/python scripts/review.py <N> --draft; node scripts/render.mjs --sheet --all; node scripts/render.mjs --lint --all; node scripts/render.mjs --seams --all; python3 scripts/plan_check.py`.
+   After the draft, `;`: one check's FAIL must not hide the others. The run takes minutes: start it in the background and
+   read the FAIL / WARN / NOT CHECKED lines, not the whole output.
+   `review.py` prints gates (among them `flicker`: shimmer of highlights, thin edges or texture on a nearly still frame,
+   frame triplets in `review/r<N>/flicker*.jpg`): fix a FAIL before the critic, name a NOT CHECKED in the report; a check
+   that checked nothing does not count as clean.
 2. **Critic:** a fresh subagent with `reference/CRITIQUE.md`, the project path and N, on the session's model. It looks
    at every sheet and strip, does the object pass first (CRITIQUE.md), then scores 8 criteria with evidence, appends to `docs/review_log.md`. An agent without
    subagents runs the critic as a fresh session with the same brief (e.g. `codex exec` or `claude -p`): never the
@@ -226,7 +242,7 @@ A contact sheet cannot confirm motion or sound; the uninterrupted-viewing requir
 
 Ready means every score is >= 8 (at least 2 rounds), no blocking issue, the blind read matches and the action reads in the picture. Keep technical evidence, visual judgement and delivery status separate (CRITIQUE.md).
 
-If two rounds do not raise the lowest score, stop repeating and name the obstacle. After round three, unfinished work may be shown as DRAFT with its issues; a round limit never turns it into SHIP. Before showing, the author performs the object pass and watches continuous MP4 transitions.
+If two rounds do not raise the lowest score, stop repeating and name the obstacle. After round three, unfinished work may be shown as DRAFT with its issues; a round limit never turns it into SHIP. Before showing, the author performs the object pass and watches continuous MP4 transitions, and checks the level: each scene's sheet next to the reference frame (the "reference" line in the style guide), one line per scene, "on the level / below — why". Scenes below the reference are fixed or named in the report.
 
 ## 10. Final render and delivery
 ```
@@ -234,6 +250,7 @@ node scripts/render.mjs --all                  # 60 fps, motion blur, parallel: 
 .venv/bin/python scripts/review.py final       # look at phone_*.jpg and safe_9x16.jpg
 node scripts/render.mjs --at <t>               # poster frame → copy as <name>-poster.png
 ```
+The final render takes minutes: run it in the background, wait for it to finish and read the `review.py final` gates, not the whole output.
 After a remix only: `node scripts/render.mjs --mux --all`. A light copy for chats: `python3 scripts/share.py --all --mb 10`
 (30 fps, under the size limit); a GIF for a chat or a README — `share.py --gif [--range a,b] [--mb N]`. `python3 scripts/notes.py list` shows no open notes. Report: paths, duration, loudness,
 the final score table, the blind-read result, anything knowingly left imperfect, and a "Not checked" section.

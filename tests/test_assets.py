@@ -44,6 +44,23 @@ class AssetRegistry(unittest.TestCase):
         self.assertEqual(checked['status'], 'WARN')
         self.assertEqual([c['level'] for c in checked['checks']], ['PASS', 'WARN'])
 
+    def test_unregistered_media_and_inlined_payloads_warn(self):
+        (self.root / 'assets/shots').mkdir()
+        (self.root / 'assets/shots/photo.jpg').write_bytes(b'\xff\xd8not-a-real-jpeg')
+        (self.root / 'assets/icons').mkdir()
+        (self.root / 'assets/icons/shipped.png').write_bytes(b'png')          # a library folder init.sh copies: not the project's
+        (self.root / 'film').mkdir()
+        (self.root / 'film/film.js').write_text('const p = "data:image/png;base64,AAAA"; const ok = "data:image/svg+xml,<svg/>";')
+        self.assertEqual(self.run_cli('check')['unregistered'], ['assets/shots/photo.jpg', 'film/film.js'])
+        self.run_cli('add', 'assets/image.svg', '--license', 'CC0-1.0')
+        checked = self.run_cli('check')
+        self.assertEqual(checked['status'], 'WARN')
+        loose = {c['path']: c['reason'] for c in checked['checks'] if c['level'] == 'WARN'}
+        self.assertEqual(set(loose), {'assets/shots/photo.jpg', 'film/film.js'})
+        self.assertIn('image/png', loose['film/film.js'])
+        self.run_cli('add', 'assets/shots/photo.jpg', '--license', 'CC0-1.0')
+        self.assertEqual(set(c['path'] for c in self.run_cli('check')['checks'] if c['level'] == 'WARN'), {'film/film.js'})
+
     def test_changed_and_missing_files_fail_without_rewriting_manifest(self):
         self.run_cli('add', 'assets/image.svg', '--license', 'CC0-1.0', '--source', 'fixture:svg')
         manifest = self.root / 'assets/manifest.json'

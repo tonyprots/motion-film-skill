@@ -34,7 +34,10 @@ about. If the retelling disagrees with `## STORY`, the film proves something els
 
 ## Picture-only action check
 
-For scenes explaining an action or mechanism, rather than every kinetic-type passage:
+For scenes explaining an action or mechanism, rather than every kinetic-type passage, and also for the film's main metaphor
+and its set pieces (SETPIECES.md): a metaphor must read without its caption. The reader says what the picture tells as a
+whole and which unwanted associations it could carry (gambling, threat, illness, waste). Compare the answer with the scene's
+thesis; a different reading or an association is a fix task, like a line under "Unclear".
 
 ```
 python3 scripts/blindpack.py 1 --draft --visual-only --range 3,10 --mask 0.79,0.92

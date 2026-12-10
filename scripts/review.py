@@ -9,12 +9,13 @@
 #   loop_seam.jpg      last 6 + first 6 frames of the video played twice
 #   audio.jpg          spectrogram + waveform of the mix with cue lines (red) and voice spans (blue): the critic cannot hear
 #   metrics.json       motion peaks, longest static run, max gap between visual events, near-blank frames, single-frame pops,
-#                      flashes (WCAG 2.3.1), encode spec, per-cue sync (audio onset vs cue, visual onset vs audio), loudness,
+#                      flashes (WCAG 2.3.1), local flicker (flicker<k>_<fmt>.jpg: frame triplets), encode spec, per-cue sync (audio onset vs cue, visual onset vs audio), loudness,
 #                      and "gates": FAIL / WARN / NOT CHECKED lines. Exit 1 on any FAIL.
 #                      "slideshow": is it a slide deck with transitions? fast-motion share, blank mid-film frames,
 #                      blue-violet share, push-ins per minute, slow-zoom share, worst 30 s window (every format).
 #   python3 scripts/review.py --slideshow <a.mp4> [b.mp4 …] [--cuts review/cuts.json:16x9]   the slideshow metrics alone,
 #                      on any MP4 (calibration, someone else's film); prints the numbers and the gates, exit 1 on FAIL.
+#   python3 scripts/review.py --flicker <a.mp4> [b.mp4 …]   the local-flicker check alone, on any MP4.
 # A check that checked nothing is reported as NOT CHECKED, never as clean.
 import sys, os, json, subprocess
 import numpy as np
@@ -232,6 +233,90 @@ def slideshow_gates(m, fmt, gate):
         gate('WARN', 'slides', f"{fmt}: slow steady zoom on {m['slow_zoom_share']:.0%} of the film (≥ {SL_WARN['slow_zoom_share']:.0%}): Ken Burns instead of staging")
 
 
+# ---- local flicker: shimmer of highlights, thin edges or texture that the whole-frame pops/flash metrics average away.
+# Ported from a deck motion check (frame-by-frame, back-and-forth blocks) and tuned for video, 2026-12-11: a flicker block
+# goes up and comes back (|p2 - p0| small) in the SAME 16 px block (at 1920) at least 3 times within 0.5 s, while the
+# whole frame is nearly still (mean |Δ| < 1.5: a slow drift, where shimmer shows most and motion blur hides least).
+# Measured on seven accepted films, finals and 30 fps drafts: every false flag (text rising out of a mask, an envelope
+# sliding) held 2–4 blocks, so an interval needs ≥ 6 persistent blocks; a synthetic patch of glints (66 blocks) was
+# caught at 0.6–2.8 s of a 1–3 s insert. A smaller real shimmer (one thin edge) can slip under 6: the critic still looks. WARN, never FAIL: an intended boil or a lamp flicker
+# (PAPERCUT.lampFlicker, filmWeave) also alternates — the critic confirms on the saved frame triplet.
+FL_W, FL_B, FL_STEP, FL_RET, FL_SHARE, FL_STILL, FL_WIN, FL_REPEAT, FL_BLOCKS = 960, 8, 18, 0.35, 0.35, 1.5, 0.5, 3, 6
+FL_SHIFT = 12  # px per frame at analysis size: a block a shift up to this explains is motion, not shimmer
+def moved(f, blk, reach=FL_SHIFT):
+    """Flagged blocks whose two steps a shift of up to `reach` px explains: an edge sliding (type rising and settling,
+    a spring). Shimmer is not motion: no shift of the previous frame reproduces glints that blink in place.
+    Searched only in the box around the flagged blocks, so the cost stays small."""
+    ys, xs = np.where(blk); B = FL_B; h, w = f[0].shape
+    by0, by1, bx0, bx1 = ys.min() * B, (ys.max() + 1) * B, xs.min() * B, (xs.max() + 1) * B
+    Y0, Y1, X0, X1 = max(0, by0 - reach), min(h, by1 + reach), max(0, bx0 - reach), min(w, bx1 + reach)
+    c = [x[Y0:Y1, X0:X1] for x in f]; r = (slice(by0 - Y0, by1 - Y0), slice(bx0 - X0, bx1 - X0))
+    bs = lambda d: np.abs(d[r]).reshape((by1 - by0) // B, B, (bx1 - bx0) // B, B).sum(axis=(1, 3))
+    def best(p, q):
+        err = bs(q - p) * 0.5
+        found = np.zeros_like(err, bool)
+        for dy in range(-reach, reach + 1):
+            for dx in range(-reach, reach + 1):
+                if dx or dy: found |= bs(q - np.roll(p, (dy, dx), axis=(0, 1))) < err
+        return found
+    out = np.zeros_like(blk)
+    out[by0 // B:by1 // B, bx0 // B:bx1 // B] = best(c[0], c[1]) & best(c[1], c[2])
+    return out
+
+
+def flicker(path, out_dir=None, tag=''):
+    """Stream the MP4 (memory-bounded); return {'intervals': [...], 'analysed': (w, h)} or None if shorter than 1 s."""
+    w0, h0, fps, dur = probe(path)
+    if dur < 1: return None
+    w = FL_W if w0 >= h0 else int(FL_W * w0 / h0) // FL_B * FL_B
+    h = int(w * h0 / w0) // FL_B * FL_B if w0 >= h0 else FL_W
+    proc = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', path, '-vf', f'scale={w}:{h}:flags=area,format=gray', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE)
+    n = w * h; win = max(4, int(round(FL_WIN * fps))); need = max(FL_REPEAT, int(0.25 * win))
+    prev, hist, intervals, i = [], [], [], 0
+    while True:
+        buf = proc.stdout.read(n)
+        if len(buf) < n: break
+        g = np.frombuffer(buf, np.uint8).reshape(h, w).astype(np.int16); prev.append(g); i += 1
+        if len(prev) > 3: prev.pop(0)
+        blk = None
+        if len(prev) == 3:
+            a, b = prev[1] - prev[0], prev[2] - prev[1]
+            still = np.abs(a).mean() < FL_STILL and np.abs(b).mean() < FL_STILL
+            if still:
+                alt = (np.abs(a) > FL_STEP) & (np.abs(b) > FL_STEP) & ((a > 0) != (b > 0)) & (np.abs(a + b) < FL_RET * np.minimum(np.abs(a), np.abs(b)))
+                blk = alt.reshape(h // FL_B, FL_B, w // FL_B, FL_B).sum(axis=(1, 3)) >= FL_B * FL_B * FL_SHARE
+                if blk.any(): blk &= ~moved(prev, blk)
+        hist.append(blk)
+        if len(hist) > win: hist.pop(0)
+        live = [x for x in hist if x is not None]
+        if len(live) >= need:
+            cnt = np.sum(live, axis=0); pers = cnt >= need
+            if pers.sum() >= FL_BLOCKS:
+                t0, t1 = round((i - len(hist)) / fps, 2), round(i / fps, 2)
+                ys, xs = np.where(pers)
+                box = [int(xs.min() * FL_B * w0 / w), int(ys.min() * FL_B * h0 / h), int((xs.max() + 1) * FL_B * w0 / w), int((ys.max() + 1) * FL_B * h0 / h)]
+                if intervals and t0 - intervals[-1]['to_s'] < 0.3:
+                    iv = intervals[-1]; iv['to_s'] = t1
+                    if pers.sum() > iv['blocks']: iv.update(blocks=int(pers.sum()), box=box, worst_frame=i - 2)
+                else: intervals.append({'from_s': t0, 'to_s': t1, 'blocks': int(pers.sum()), 'box': box, 'worst_frame': i - 2})
+    proc.stdout.close(); proc.wait()
+    if out_dir:
+        for k_, iv in enumerate(intervals[:6]):
+            f0 = max(0, iv['worst_frame'] - 1); idx = [f0, f0 + 1, f0 + 2]
+            x0, y0, x1, y1 = iv['box']; pad = 48
+            cw, ch = min(w0, x1 - x0 + 2 * pad), min(h0, y1 - y0 + 2 * pad)
+            ims = [Image.fromarray(x).crop((max(0, x0 - pad), max(0, y0 - pad), max(0, x0 - pad) + cw, max(0, y0 - pad) + ch)) for x in frames_at(path, idx, w0, h0)]
+            iv['frames_file'] = tile(ims, 3, [f'f{j} {j / fps:.3f}s' for j in idx], f'{out_dir}/flicker{k_ + 1}{tag}.jpg').split('/')[-1]
+    return {'intervals': intervals, 'analysed': [w, h], 'fps': round(fps, 3)}
+
+if len(sys.argv) > 1 and sys.argv[1] == '--flicker':
+    for p_ in sys.argv[2:]:
+        m_ = flicker(p_, os.path.dirname(os.path.abspath(p_)), '_' + os.path.splitext(os.path.basename(p_))[0])  # triplets land next to the clip
+        if m_ is None: print(f'NOT CHECKED  {p_}: shorter than 1 s'); continue
+        print(json.dumps(m_, ensure_ascii=False))
+        for iv in m_['intervals']: print(f"WARN         flicker   {os.path.basename(p_)}: {iv['from_s']}–{iv['to_s']}s, {iv['blocks']} blocks at {iv['box']}")
+    sys.exit(0)
+
 if len(sys.argv) > 1 and sys.argv[1] == '--slideshow':
     args = sys.argv[2:]; cuts = None
     if '--cuts' in args:
@@ -363,6 +448,22 @@ if CUTS is None: gate('NOT CHECKED', 'pops', 'review/cuts.json missing (render.m
 # overlay mode: the recording under the film has its own cuts and motion, a jump inside it is not ours — say so
 REC_NOTE = '; overlay mode: compare with the source recording, a cut inside it is not a defect' if TL.get('recording') else ''
 for p_ in M['pops'][:12]: gate('WARN', 'pops', f"single-frame jump at {p_['t']}s (Δ {p_['jump']}): look at --at {p_['t'] - 1 / FPS:.3f},{p_['t']:.3f}{REC_NOTE}")
+# jumps right before a cut: the pops rule above skips ±1.5 frames around every planned cut, so a jerk in the last two
+# frames before a cut was nobody's. Compare each with the median step of the 10 frames before it, never with the cut.
+# After the cut a scene's entry legitimately starts fast (measured on a paper demo: 3 false flags), so only 'before'.
+M['cut_edge_pops'] = []
+for c_ in (CUTS or []):
+    k_ = int(round(c_ * FPS)) - 1                       # energy[k_] is the cut step (frame k_ → k_ + 1) …
+    near_ = [x for x in (k_ - 1, k_, k_ + 1) if 0 <= x < len(energy)]
+    if not near_: continue
+    k_ = max(near_, key=lambda x: energy[x])            # … or a neighbour, when the cut time is not frame-aligned
+    for j_, side in [(k_ - 2, range(k_ - 12, k_ - 2)), (k_ - 1, range(k_ - 12, k_ - 2))]:
+        ref = [energy[x] for x in side if 0 <= x < len(energy)]
+        if not 0 <= j_ < len(energy) or len(ref) < 5: continue
+        base = max(0.5, float(np.median(ref)))
+        if energy[j_] > 1.5 and energy[j_] > 4 * base:
+            M['cut_edge_pops'].append({'cut_s': c_, 't': round((j_ + 1) / FPS, 3), 'jump': round(float(energy[j_]), 1), 'side_median': round(base, 2)})
+for p_ in M['cut_edge_pops'][:8]: gate('WARN', 'pops', f"jump {p_['t']}s right before the cut at {p_['cut_s']}s (Δ {p_['jump']} vs {p_['side_median']} on its side): look at strip_cut*.jpg / --range{REC_NOTE}")
 
 # flashes (WCAG 2.3.1, simplified): relative luminance of the whole frame and of each quadrant; a flash is a pair of opposing
 # changes ≥ 0.10 where the darker state is < 0.80; more than 3 flashes in any 1 s window fails.
@@ -389,6 +490,15 @@ for k, x in series.items():
 M['flashes'] = {**worst, 'limit_per_s': 3}
 if worst['per_s'] > 3: gate('FAIL', 'flash', f"{worst['per_s']:.1f} flashes/s at {worst['at_s']}s ({worst['where']}): photosensitivity limit is 3")
 elif worst['per_s'] >= 2: gate('WARN', 'flash', f"{worst['per_s']:.1f} flashes/s at {worst['at_s']}s ({worst['where']})")
+
+# local flicker, every format (see flicker() above): WARN with a frame triplet per interval for the critic
+M['flicker'] = {}
+for f_, p_ in V.items():
+    m_ = flicker(p_, OUT, f'_{f_}')
+    if m_ is None: gate('NOT CHECKED', 'flicker', f'{f_}: shorter than 1 s'); continue
+    M['flicker'][f_] = m_
+    for iv in m_['intervals'][:8]:
+        gate('WARN', 'flicker', f"{f_}: shimmer {iv['from_s']}–{iv['to_s']}s, {iv['blocks']} blocks at {iv['box']} (px): look at {iv.get('frames_file', '--range')}; intended boil/flicker? say so, else soften the highlight or remove the thin detail (ENGINE.md \"WebGL layer\")")
 
 # Hard cuts: every cut in every declared format. Decode shared frame indices once per format
 # (frames_at batches select expressions), rather than decoding the whole film again for each cut.

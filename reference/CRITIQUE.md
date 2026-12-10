@@ -45,8 +45,11 @@ neighbouring frames mid-cycle) — a visible seam caps Polish at 6. Frame 0 that
 **The styleframe board** (`review/styleframes/board.jpg`, step 7, before animation). Judge the frames as stills on the same
 criteria. If a frame has rows `1a`, `1b`, `1c`, pick one variant: name it, the criterion it won on, and how each of the other two
 lost. If all three are one frame in different shades, that is a blocking problem: variants must differ in their answer.
+A stand-in on the board is also a blocking problem: bare primitives without their own material, a grey-white "studio" in place
+of a world, a flat `MeshBasicMaterial` in place of a physical object (SKILL.md, step 7).
 
-**Look at every image.** Read `metrics.json` in full. Do not take the builder's numbers on trust: if a number disagrees with
+**Look at every image.** View sheets at reduced scale; open a single frame at full size only to judge text or flicker
+(`flicker*.jpg`: frame triplets from the `flicker` gate). Read `metrics.json` in full. Do not take the builder's numbers on trust: if a number disagrees with
 what you see, rerun `python3 scripts/review.py <N> --draft`, `node scripts/render.mjs --lint --all`, `--seams --all`, `scripts/stillness.py` on the draft and `python3 scripts/plan_check.py` yourself. NOT CHECKED is not "clean":
 score such a criterion only from your own viewing and say the machine did not check it. When a moment is ambiguous, ask for stills (`node scripts/render.mjs --at <t>`) or a clip (`--range a,b`) rather than guessing.
 
@@ -155,6 +158,18 @@ PROBLEM in `lint` and `seams`) are not repeated here. The numbers below are for 
 43. The world ate the accent: the brand colour in the world has drifted to pink or cream, text over the sky lacks 4.5:1 contrast,
     a world shot holds longer than ~8 s with no new information.
 
+**Motion, physics and level** (2026-12-11, lessons from a cinematic deck where a viewer found these defects)
+44. Flicker: a highlight on metal or lacquer, a floor, a screen, a thin edge or a texture "boils" on a slow move. Open every
+    `flicker*.jpg` (the `flicker` gate); name an intended boil (`lampFlicker`, `filmWeave`, handwriting), the rest is a problem.
+    The gate does not catch everything: a single thin edge can slip through, watch slow moves in a clip.
+45. Physics: an object passes through another (a hammer through a safe door), hangs with no visible support, what a character
+    holds or sits on does not move with them, a character walks through a wall or window instead of along an aisle.
+46. A jerk in the last frames before a cut (`metrics.cut_edge_pops`, WARN `pops … before the cut`): an element twitches or
+    jumps to its final pose right before the change.
+47. A metaphor read without its caption says something other than the thesis, or carries an unwanted association (chips read
+    as gambling, falling coins as the wrong source of money, a graph as viruses). Check the object pass column "Reads without caption as".
+48. A scene clearly below the reference frame (the "reference" line in the style guide): materials, light, detail for the shot size.
+
 ## Object pass (mandatory, before scoring)
 The score table looks at the whole frame; the viewer looks at the object. So walk the objects first. For each event in
 `visual-events.json` (or each scene in other formats) open the frame 0.5 s after the change: `render.mjs --at` over the
@@ -163,9 +178,10 @@ list of moments, or the `review/story/` stills. Answer one line each:
 - what the object is and whether it reads at once (a familiar interface by its anatomy from PROPS.md);
 - what runs into what: text on text, a sticker on a button, a stamp on a word, the presenter's hand on text;
 - what each label is aligned to: its object or the frame's axis; a floating one is failure no. 32;
-- whether it looks like a real thing rather than a placeholder; no heavy black borders, slivers or gaps.
+- whether it looks like a real thing rather than a placeholder; no heavy black borders, slivers or gaps;
+- for the main metaphor and the set pieces: what the picture says with the captions covered, and whether it carries an unwanted association.
 
-Put the pass table in the round report before the score table: `| Time | Object | Overlaps | Label axis | Looks real |`.
+Put the pass table in the round report before the score table: `| Time | Object | Overlaps | Label axis | Looks real | Reads without caption as |`.
 Every row with a defect is an issue in the list, not an observation. A motivated artistic decision is not itself a
 defect; its scope is defined above. An author's exception cannot waive a factual error, lost necessary information,
 or technical FAIL. Record user acceptance of any known residual defect in `docs/review_log.md`.

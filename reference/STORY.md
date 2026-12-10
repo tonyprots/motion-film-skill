@@ -43,6 +43,9 @@ Before voicing, inside script approval:
    as material) with a DOM fallback: the device generator in SETPIECES.md "How to invent". For key beats use a table:
    thesis / why this prop / before / action on a word / after / carrier into the next beat.
    Scaling a card alone does not explain a mechanism. States must show the mechanism asserted by the voice.
+   Give each answer its picture reading risk: what it says without its caption and what unwanted association it could
+   carry (chips read as gambling, falling coins as the wrong source of money, a node network as a virus). Physics is part
+   of the meaning too: no object passes through another, each rests on a visible support. Replace a risky answer before the build.
 3. In a list, decide what accumulates across items and why the whole is stronger than the examples. A progress counter
    is not evidence. Promise an answer at the end only with a real payoff, without delaying useful information for suspense.
 
