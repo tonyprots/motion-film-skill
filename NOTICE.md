@@ -44,6 +44,11 @@ sanat, MIT (`LICENSE-papercut-explainer`): `library/audio/` (sound engine, SFX a
 `engine/lib/hand-glyphs.js` holds glyph strokes of the Hershey vector fonts (1967), read out of the tables built into R
 by `scripts/hand_glyphs.R` and `scripts/hand_glyphs.py`; no R or plotutils code is included. See `NOTICE-hershey`.
 
+## Sky, water, drawing and effects (MIT unless noted)
+phenomena by pradeepxkapoor (`vendor/phenomena/`), three-geospatial by Shota Matsuda (`engine/lib/skies.js`, `library/skies/`; includes atmosphere code by Eric Bruneton and INRIA, BSD-3-Clause, notices in the file),
+One Sweep by anstapnever with parts of Leviathan (`engine/lib/painted.js`), clearwater by Lumaris (`engine/lib/clear-water.js`);
+licences in `LICENSE-*`, details in `UPSTREAM.md`, section 2g.
+
 ## Fonts and libraries
 The only bundled font is Geist (SIL Open Font License 1.1) in `examples/readme-demo/preset/fonts/`, with its licence
 next to it. The demo media in `docs/media/` were made with this skill and are covered by our MIT licence. Playwright (Apache-2.0) and the Python packages in `requirements.lock` are installed from their

@@ -169,6 +169,9 @@ PROBLEM in `lint` and `seams`) are not repeated here. The numbers below are for 
 47. A metaphor read without its caption says something other than the thesis, or carries an unwanted association (chips read
     as gambling, falling coins as the wrong source of money, a graph as viruses). Check the object pass column "Reads without caption as".
 48. A scene clearly below the reference frame (the "reference" line in the style guide): materials, light, detail for the shot size.
+49. An interior of one and the same plastic: wood, cloth and metal differ only in colour. Cover the captions and name the
+    material of every object; if you cannot, it fails (ROOM.md "Materials").
+50. An object floats above the floor: no shade at the legs and under things, the table or the person looks cut out and pasted on.
 
 ## Object pass (mandatory, before scoring)
 The score table looks at the whole frame; the viewer looks at the object. So walk the objects first. For each event in
@@ -184,7 +187,8 @@ list of moments, or the `review/story/` stills. Answer one line each:
 Put the pass table in the round report before the score table: `| Time | Object | Overlaps | Label axis | Looks real | Reads without caption as |`.
 Every row with a defect is an issue in the list, not an observation. A motivated artistic decision is not itself a
 defect; its scope is defined above. An author's exception cannot waive a factual error, lost necessary information,
-or technical FAIL. Record user acceptance of any known residual defect in `docs/review_log.md`.
+or technical FAIL. A fix in one place must not change the rest: take `--at` stills of the neighbouring scenes before and
+after and compare; an unintended difference is a new issue. Record user acceptance of any known residual defect in `docs/review_log.md`.
 
 ## Output (append to docs/review_log.md exactly like this)
 ```

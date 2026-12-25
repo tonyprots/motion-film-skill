@@ -174,7 +174,7 @@ polish and does not require all styleframes to be finished first. In the code wo
 roles in `timeline.json` `"motion"` (ENGINE.md "Motion roles"): `C.sp(t, b, 'enter')`, not a preset picked anew in every scene. Sparingly, not everywhere:
 a cutout or 2.5D depth for a photo (`scripts/vision.py`); a screen in 3D with depth of field (`uiShot`, ENGINE.md "A screen in 3D"); video bridges only when the customer asks (`scripts/broll.py`).
 Set pieces from the shotlist are built with the engine kits (ENGINE.md "Worlds and set pieces": `world`, `sea`, `materialCut`, `card`,
-`tree`, `starfield`, `C.sim`, `C.path`); frames for the transition and the cards are `"plates"` in `timeline.json`. Measure the scene's cost
+`tree`, `starfield`, `C.sim`, `C.path`); an interior, objects seen close and a person in a room: `reference/ROOM.md`; a flight above clouds, clear water, an object "as filmed", a drawn world and 24 ready effects (explosion, sparks, silk, black hole): `reference/EFFECTS.md`; frames for the transition and the cards are `"plates"` in `timeline.json`. Measure the scene's cost
 with `render.mjs --perf` on a styleframe, before the draft.
 **Papercraft world**: the whole film's mode or single scenes (`PAPERCRAFT.film` / `PAPERCRAFT.stage`, `scripts/papercraft.sh add`):
 `reference/PAPERCRAFT.md`; its paper spec joins the step 5 style guide.

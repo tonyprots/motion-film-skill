@@ -318,7 +318,7 @@ screenshot on its screen. `engine/lib/gl.js` (three.js MIT, postprocessing Zlib 
 
 ## Worlds and set pieces (`lib/world.js`, `lib/material.js`, `lib/setpieces.js`)
 Kits for set pieces: sky, clouds, sea, the frame as material, a tree, a universe. What to build from them and when:
-`reference/SETPIECES.md`; the API is here. Everything is imported from `./lib/gl.js` and follows the WebGL layer rules above.
+`reference/SETPIECES.md`; the API is here. Interiors, materials, people: `lib/room.js`, `reference/ROOM.md`. Everything is imported from `./lib/gl.js` and follows the WebGL layer rules above.
 - **`world(L, opts)`** — a sky (single scattering, Rayleigh and Mie), a sun whose colour comes through the atmosphere, haze, height
   fog, volumetric clouds (a layer between `clouds.bottom` and `clouds.top`, curving toward the horizon, wind from t), the ground far below.
   The layer is created with `bg: null`. Presets `day`, `bright`, `golden`, `dawn`, `overcast`, `night`; any field on top.
@@ -345,6 +345,7 @@ Kits for set pieces: sky, clouds, sea, the frame as material, a tree, a universe
 - **`starfield(L, { count, radius, seed, galaxies, size, near, far, bg })`** — a universe for a flight: stars by
   temperature, spiral galaxies (`U.galaxies[i].center`), nothing pops in near the camera or in the distance. A dark shot.
 - **`C.sim`** (the API table above) — for dominoes, a chain, scraps, a swarm: anything whose next state depends on the previous one.
+- A sky with volumetric clouds, clear water, exposure, a drawn world, ready effects: `EFFECTS.md`.
 - Verified on the 2026-11-28 demo: a world above the clouds, a flight over the sea, three transitions, a tree, a universe — on frames;
   `C.sim` and `C.path` — by the tests in `engine/lib/motion.test.js`.
 

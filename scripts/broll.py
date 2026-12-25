@@ -265,7 +265,8 @@ def main(argv=None):
     if args.resume_job and not (args.only and args.fmt and args.yes):
         raise ValueError('--resume-job requires --only, --fmt and --yes')
     timeline = read('timeline.json')
-    bridges = [b for b in timeline.get('broll', []) if not args.only or b['id'] == args.only]
+    bridges = [b for b in timeline.get('broll', [])
+               if not b.get('effect') and (not args.only or b['id'] == args.only)]  # effects: effect_clip.mjs, no provider
     if not bridges:
         raise ValueError('no matching broll entries; bridges are opt-in')
     ids = [b['id'] for b in bridges]

@@ -85,6 +85,20 @@ LICENSE beside them in `library/assets/extras/noto/`. Modified: Illustrator meta
 coordinates rounded to 0.01 units (shapes and colours unchanged). Pins and SHA-256: `manifest.json` there. The
 repainting into film skins (`ILLUSTRATIONS.extra`) is our code.
 
+## 2g. Sky, water, exposure, drawing, effects — 2026-12-25
+MIT unless noted, read before running. How to use: `reference/EFFECTS.md`.
+- `vendor/phenomena/` — pradeepxkapoor/phenomena, commit 94cdd704, Copyright 2026 pradeepxkapoor (`LICENSE-phenomena`). Files are
+  unchanged; `docs/`, `tools/` and `package-lock.json` are left out. Run by `scripts/effect_clip.mjs` (ours).
+- `engine/lib/skies.js`, `library/skies/` — takram-design-engineering/three-geospatial: three-clouds, three-atmosphere,
+  three-geospatial and their textures, Copyright 2024 Shota Matsuda (`LICENSE-takram`), with tiny-invariant inside
+  (`LICENSE-tiny-invariant`). The wrapper `skies.src.js` is ours; accumulation between frames is off. `postprocessing` (Zlib): `LICENSE-postprocessing`.
+  Third-party parts inside the file keep their own notices there: atmosphere by Eric Bruneton and INRIA (BSD-3-Clause), MJP (MIT),
+  astronomy-engine by Don Cross (MIT). Do not strip these comments when rebuilding.
+- `engine/lib/painted.js` — brush and line from One Sweep by anstapnever (`LICENSE-one-sweep`), part of its engine from Leviathan
+  (`LICENSE-leviathan`); object ids come from our second drawing, so any scene works.
+- `engine/lib/clear-water.js` — Aureliengmz/clearwater, Copyright 2026 Lumaris (`LICENSE-clearwater`): page, input and history removed.
+- `engine/lib/exposure.js` — ours.
+
 ## 3. Our own (workspace)
 `engine/lib/morph.js` is a separate adaptation of `alexgreensh/anidoodle` `canvas-core/morph.ts`, Copyright 2026
 Alex Greenshpun, Apache-2.0 (`LICENSE-anidoodle`, `NOTICE-anidoodle`); pin in `library/ports-manifest.json`.
@@ -97,6 +111,9 @@ FK rig are not bundled.
 - `engine/lib/actor.js`, `causal.js`, `illustrations.js`: original SVG head/body artwork, presenter rig, object states,
   spatial wave and causal transfer. Hands load separately from `actor-hands.js` under the Apache-2.0 attribution above;
   the assembled character is no longer wholly original artwork.
+- `engine/lib/surfaces.js`, `scene-light.js`, `floor-reflection.js`, `sculpt.js`, `figure.js`, `wardrobe.js`: our own code, MIT,
+  shared with the cinematic-deck skill as byte-for-byte copies; the originals live there. List and sha256 in
+  `engine/shared.json`, check and update with `scripts/shared.mjs`. Do not edit them here. The adapter `engine/lib/room.js` is ours alone.
 - `scripts/providers/` — registry and providers: `elevenlabs`, `openrouter`, `openai`.
 - `scripts/voice.py`, `layout_vo.py` (generalised from the first film), `captions.py`, `music_source.py`, `png.mjs`, `tile.py`.
 - `engine/lib/captions.js` (generalised from the first film), `templates/SCRIPT.md`, `templates/brief.md`, `templates/sfx_layout.py`.

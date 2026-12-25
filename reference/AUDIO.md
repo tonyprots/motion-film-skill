@@ -96,6 +96,7 @@ the SFX or in the score (`accents` only on an explicit request, §2).
 Write events in `scripts/sfx_layout.py` (template from init) against the voice marks, run it, then
 `node scripts/sync.mjs && node scripts/sfx.mjs` → `audio/sfx.wav`. `sfx.mjs` reads `cues.json`, not `timeline.json`:
 after any sound edit in the timeline run `sync.mjs` first, or the old sounds stay.
+In a 3D scene take the second of a step, a touch or a landing from the motion itself: `footfalls`, `crossings` (ROOM.md "Sound from motion").
 
 | type | use | timing |
 |---|---|---|

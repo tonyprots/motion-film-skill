@@ -1,0 +1,111 @@
+/**
+ * lib/rigid/stress.js — bonds between the pieces of a cluster: impact cracks and quasi-static stress.
+ * Every bond is a short elastic beam (area A, principal second moments Iu, Iv, length L). For each loaded cluster we solve K u = f (six unknowns per piece)
+ * with warm-started, conjugate gradients (6x6 block Jacobi plus a coarse space of rigid aggregates), then compare tension + bending, shear + torsion and compression with the material strength.
+ * Overloaded bonds fail a few at a time, the load redistributes on the next step: that is what makes a collapse progressive.
+ */
+import { qrot } from './convex.js';
+const grow = (a, n) => { const b = new a.constructor(n); b.set(a); return b; }, conj = (q) => [-q[0], -q[1], -q[2], q[3]];
+const jitter = (k) => { let x = Math.imul(k + 1, 2654435761); x = Math.imul(x ^ (x >>> 15), 2246822519); x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+const GEO = 12; // per bond: rA(3) rB(3) n(3) u(3)
+
+/** 6x6 stiffness of bond k between two frames with arms r (rows) and s (columns): Tᵀ(r) D T(s), T(r) = [I, -[r]x]. */
+function block(K, k, B, o, rx, ry, rz, sx, sy, sz, H) {
+  const nx = B[o + 6], ny = B[o + 7], nz = B[o + 8], ux = B[o + 9], uy = B[o + 10], uz = B[o + 11], vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux, kt = K[5 * k + 1], kd = K[5 * k] - kt, a = K[5 * k + 2], b = K[5 * k + 3], c = K[5 * k + 4], n = [nx, ny, nz], u = [ux, uy, uz], v = [vx, vy, vz], X = [0, -sz, sy, sz, 0, -sx, -sy, sx, 0], Y = [0, -rz, ry, rz, 0, -rx, -ry, rx, 0], L = LL, Q = QQ;
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) L[3 * i + j] = kd * n[i] * n[j] + (i === j ? kt : 0);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { H[6 * i + j] = L[3 * i + j]; let q = 0; for (let t = 0; t < 3; t++) q -= L[3 * i + t] * X[3 * t + j]; Q[3 * i + j] = q; H[6 * i + 3 + j] = q; }
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { let q = 0, w = 0; for (let t = 0; t < 3; t++) { q += Y[3 * i + t] * L[3 * t + j]; w += Y[3 * i + t] * Q[3 * t + j]; } H[6 * (i + 3) + j] = q; H[6 * (i + 3) + 3 + j] = w + a * u[i] * u[j] + b * v[i] * v[j] + c * n[i] * n[j]; }
+}
+const LL = new Float64Array(9), QQ = new Float64Array(9), CH6 = new Float64Array(36);
+/** Inverse of a symmetric positive definite 6x6 matrix (Cholesky). */
+function invert6(A, O) {
+  const C = CH6; for (let j = 0; j < 6; j++) for (let i = j; i < 6; i++) { let s = A[6 * i + j]; for (let k = 0; k < j; k++) s -= C[6 * i + k] * C[6 * j + k]; C[6 * i + j] = i === j ? Math.sqrt(Math.max(s, 1e-12 * A[7 * i] + 1e-30)) : s / C[7 * j]; }
+  for (let c = 0; c < 6; c++) { const y = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 6; i++) { let s = i === c ? 1 : 0; for (let k = 0; k < i; k++) s -= C[6 * i + k] * y[k]; y[i] = s / C[7 * i]; } for (let i = 5; i >= 0; i--) { let s = y[i]; for (let k = i + 1; k < 6; k++) s -= C[6 * k + i] * y[k]; y[i] = s / C[7 * i]; } for (let i = 0; i < 6; i++) O[6 * i + c] = y[i]; }
+}
+
+export class StressSolver {
+  constructor(world, o = {}) {
+    this.w = world; this.enabled = o.enabled ?? true; this.iterations = o.iterations ?? 400; this.tolerance = o.tolerance ?? 0.02; this.loadSmoothing = o.loadSmoothing ?? 0.2; this.maxBreaks = o.maxBreaks ?? 0.7; this.every = o.every ?? 1; this.gravityScale = o.gravityScale ?? 1;
+    this.n = 0; const N = 1024; this.a = new Int32Array(N); this.b = new Int32Array(N); this.live = new Uint8Array(N); this.mat = new Uint16Array(N); this.area = new Float64Array(N); this.str = new Float64Array(N); this.geo = new Float64Array(GEO * N); this.k = new Float64Array(5 * N); this.sec = new Float64Array(4 * N); this.util = new Float64Array(N);
+    this.mats = []; this.cl = new Map(); this.u = new Float64Array(0); this.f = this.u; this.fs = this.u; this.node = new Int32Array(0); this.deg = new Int32Array(0); this.crush = new Float64Array(0); this.scr = {}; this.lastUtil = 0; this.stat = { iters: 0, solves: 0, failed: 0 };
+  }
+  addBonds(f, first, q, T, m) {
+    const W = this.w, np = W.kind.length; if (this.u.length < 6 * np) { for (const x of ['u', 'f', 'fs']) this[x] = grow(this[x], 6 * np); for (const x of ['node', 'deg', 'crush']) this[x] = grow(this[x], np); }
+    const mi = this.mats.push({ tension: m.tension ?? 1.2e6, shear: m.shear ?? 2.4e6, compression: m.compression ?? 2e7, toughness: m.toughness ?? 200, friction: 0.6, jitter: m.jitter ?? 0.5 }) - 1;
+    for (const b of f.bonds) { const k = this.n++; if (k >= this.a.length) { const n = 2 * k; for (const x of ['a', 'b', 'live', 'mat', 'area', 'str', 'util']) this[x] = grow(this[x], n); this.geo = grow(this.geo, GEO * n); this.k = grow(this.k, 5 * n); this.sec = grow(this.sec, 4 * n); }
+      const A = first + b.a, B = first + b.b, pa = f.pieces[b.a].position, pb = f.pieces[b.b].position, L = Math.max(Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]), 1e-6); this.a[k] = A; this.b[k] = B; this.live[k] = 1; this.mat[k] = mi; this.area[k] = b.area; this.str[k] = (b.strength ?? 1) * (1 + this.mats[mi].jitter * (jitter(k) - 0.5));
+      // rest frame = piece frame up to the placement rotation, which every piece of the fracture shares
+      this.geo.set([b.centroid[0] - pa[0], b.centroid[1] - pa[1], b.centroid[2] - pa[2], b.centroid[0] - pb[0], b.centroid[1] - pb[1], b.centroid[2] - pb[2], ...b.normal, ...b.axis], GEO * k); const E = 1e9; this.k.set([E * b.area / L, 0.4 * E * b.area / L, E * b.Iu / L, E * b.Iv / L, 0.4 * E * (b.Iu + b.Iv) / L], 5 * k); this.sec.set([Math.sqrt(3 * b.Iv / b.area) / Math.max(b.Iv, 1e-30), Math.sqrt(3 * b.Iu / b.area) / Math.max(b.Iu, 1e-30), Math.sqrt(1.5 * (b.Iu + b.Iv) / b.area) / Math.max(b.Iu + b.Iv, 1e-30), 0], 4 * k);
+      this.deg[A]++; this.deg[B]++; (W.bondHead[A] ||= []).push(k); (W.bondHead[B] ||= []).push(k); }
+    f.pieces.forEach((p, i) => (this.crush[first + i] = this.mats[mi].compression * Math.cbrt(p.hull.volume) ** 2)); // largest force a bonded piece can pass on before its material crushes
+  }
+  /** Number of live bonds of a piece. */
+count(p) { return p < this.deg.length ? this.deg[p] : 0; }
+  touch(b) { const L = this.w.members[b]; if (L.length > 1 && this.w.bondHead[L[0]]) this.cl.set(b, { dirty: true, cold: !this.cl.has(b), ref: null }); else this.cl.delete(b); }
+  breakBond(k, speed = 0) { if (!this.live[k]) return; this.live[k] = 0; this.deg[this.a[k]]--; this.deg[this.b[k]]--; const W = this.w, a = this.a[k], g = this.geo; W.cracked[a] = W.cracked[this.b[k]] = 1; const o = GEO * k, q = W.pq.subarray(4 * a, 4 * a + 4), c = qrot(q, [g[o], g[o + 1], g[o + 2]]); W._event({ type: 'break', a, b: this.b[k], position: [c[0] + W.pp[3 * a], c[1] + W.pp[3 * a + 1], c[2] + W.pp[3 * a + 2]], normal: qrot(q, [g[o + 6], g[o + 7], g[o + 8]]), area: this.area[k], speed, time: W.time }); }
+
+  /** Spend up to E joules on bonds around the hit point x, nearest and weakest first. Returns the energy used. */
+  crack(piece, x, E, maxR, speed) {
+    const W = this.w, P = W.pp, got = [], seen = new Set([piece]), heap = [[0, piece]]; let pot = 0;
+    const push = (e) => { heap.push(e); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return r; };
+    const inB = new Set();
+    while (heap.length && pot < E * 5) { const [, i] = pop(); for (const k of W.bondHead[i] || []) { if (!this.live[k] || inB.has(k)) continue; inB.add(k); const g = this.geo, o = GEO * k, a = this.a[k], c = qrot(W.pq.subarray(4 * a, 4 * a + 4), [g[o], g[o + 1], g[o + 2]]), d = Math.hypot(c[0] + P[3 * a] - x[0], c[1] + P[3 * a + 1] - x[1], c[2] + P[3 * a + 2] - x[2]); if (d > maxR) continue; const s = this.str[k], cost = this.mats[this.mat[k]].toughness * this.area[k] * s; pot += cost; got.push([d * Math.sqrt(s) * (0.7 + 0.6 * jitter(k * 7 + 3)), k, cost]);
+      const j = a === i ? this.b[k] : a; if (!seen.has(j)) { seen.add(j); push([Math.hypot(P[3 * j] - x[0], P[3 * j + 1] - x[1], P[3 * j + 2] - x[2]), j]); } } }
+    got.sort((p, q) => p[0] - q[0] || p[1] - q[1]); let used = 0; for (const [, k, cost] of got) { if (used + cost > E) break; used += cost; this.breakBond(k, speed); } return used;
+  }
+
+  step() {
+    if (!this.enabled || !this.cl.size) return; const W = this.w; if (W.stepCount % this.every) return; const D = W.cd, f = this.f, h = W.dt / W.substeps, ih = 1 / h, PSZ = 23, CHD = 24, CSZ = CHD + 8 * PSZ;
+    for (const b of this.cl.keys()) for (const i of W.members[b]) for (let k = 0; k < 6; k++) f[6 * i + k] = 0;
+    const add = (i, x, F, s) => { const o = 6 * i, r0 = x[0] - W.pp[3 * i], r1 = x[1] - W.pp[3 * i + 1], r2 = x[2] - W.pp[3 * i + 2], a = s * F[0], b = s * F[1], c = s * F[2]; f[o] += a; f[o + 1] += b; f[o + 2] += c; f[o + 3] += r1 * c - r2 * b; f[o + 4] += r2 * a - r0 * c; f[o + 5] += r0 * b - r1 * a; };
+    for (let c = 0; c < W.nc; c++) { const n = W.cN[c]; if (!n) continue; const a = W.cA[c], b = W.cB[c], A = W.body[a], B = W.body[b], ca = this.cl.has(A), cb = this.cl.has(B); if (!ca && !cb) continue; const o = c * CSZ; for (let i = 0, p = o + CHD; i < n; i++, p += PSZ) { const j = D[p + 10] * ih, j1 = D[p + 11] * ih, j2 = D[p + 12] * ih; if (!(j > 0)) continue; const F = [D[o] * j + D[o + 3] * j1 + D[o + 6] * j2, D[o + 1] * j + D[o + 4] * j1 + D[o + 7] * j2, D[o + 2] * j + D[o + 5] * j1 + D[o + 8] * j2], x = [W.bp[3 * A] + D[p] - W.dp[3 * A], W.bp[3 * A + 1] + D[p + 1] - W.dp[3 * A + 1], W.bp[3 * A + 2] + D[p + 2] - W.dp[3 * A + 2]]; if (ca) add(a, x, F, -1); if (cb) add(b, x, F, 1); } }
+    for (const j of W.joints) if (j.live && j.wa) { const F = j.J.map((x) => x * ih); if (this.cl.has(W.body[j.a])) add(j.a, j.wa, F, -1); if (this.cl.has(W.body[j.b])) add(j.b, j.wa, F, 1); }
+    const split = []; let mx = 0; for (const [b, st] of [...this.cl]) { if (W.bType[b] === 2 && !W.awake[b] && !st.dirty) continue; const m = this._cluster(b, st); if (m > mx) mx = m; if (m >= 1) split.push(b); } this.lastUtil = mx; for (const b of split) W._split(b);
+  }
+  /** Everything that depends only on the live bonds of a cluster, in the rest frame (so it survives rigid motion): connectivity, block-Jacobi inverses and the coarse factor. */
+  _topology(b, st) {
+    const W = this.w, L = W.members[b], n = L.length, node = this.node, B = this.geo, K = this.k, stat = W.bType[b] !== 2, list = []; for (let k = 0; k < n; k++) node[L[k]] = k; for (let k = 0; k < n; k++) for (const e of W.bondHead[L[k]]) if (this.live[e] && this.a[e] === L[k]) list.push(e);
+    const m = list.length, T = st.topo = { n, m, list: Int32Array.from(list), ia: new Int32Array(m), ib: new Int32Array(m), fix: new Uint8Array(n), inv: new Float64Array(36 * n), agg: null, x: new Float64Array(3 * n) }; for (let k = 0; k < n; k++) T.fix[k] = stat && W.anchored[L[k]] ? 1 : 0;
+    // rest positions relative to the first piece, for the coarse rigid modes
+    const q = conj(W.pq.subarray(4 * L[0], 4 * L[0] + 4)), P = W.pp, p0 = 3 * L[0]; for (let k = 0; k < n; k++) { const i = 3 * L[k]; T.x.set(qrot(q, [P[i] - P[p0], P[i + 1] - P[p0 + 1], P[i + 2] - P[p0 + 2]]), 3 * k); }
+    const D = new Float64Array(36 * n), H = new Float64Array(36), Q = new Float64Array(36); for (let e = 0; e < m; e++) { const k = list[e], o = GEO * k, i = T.ia[e] = node[this.a[k]], j = T.ib[e] = node[this.b[k]]; block(K, k, B, o, B[o], B[o + 1], B[o + 2], B[o], B[o + 1], B[o + 2], H); for (let c = 0; c < 36; c++) D[36 * i + c] += H[c]; block(K, k, B, o, B[o + 3], B[o + 4], B[o + 5], B[o + 3], B[o + 4], B[o + 5], H); for (let c = 0; c < 36; c++) D[36 * j + c] += H[c]; }
+    for (let k = 0; k < n; k++) { for (let c = 0; c < 36; c++) Q[c] = D[36 * k + c]; invert6(Q, H); T.inv.set(H, 36 * k); }
+    // coarse space: rigid motion of aggregates grown along the stiffest bonds, so weak links lie between aggregates
+    if (n > 20) { const cap = Math.max(10, Math.ceil(n / 50)), U = Int32Array.from({ length: n }, (_, i) => i), sz = new Int32Array(n).fill(1), find = (i) => { while (U[i] !== i) { U[i] = U[U[i]]; i = U[i]; } return i; }, ord = Array.from({ length: m }, (_, e) => e).sort((p, r) => Math.min(K[5 * list[r] + 2], K[5 * list[r] + 3]) - Math.min(K[5 * list[p] + 2], K[5 * list[p] + 3]) || p - r);
+      for (const e of ord) { const i = T.ia[e], j = T.ib[e]; if (T.fix[i] || T.fix[j]) continue; const p = find(i), r = find(j); if (p !== r && sz[p] + sz[r] <= cap) { U[r] = p; sz[p] += sz[r]; } }
+      const id = new Map(), agg = T.agg = new Int32Array(n).fill(-1); for (let k = 0; k < n; k++) if (!T.fix[k]) { const r = find(k); if (!id.has(r)) id.set(r, id.size); agg[k] = id.get(r); }
+      const nc = id.size; if (nc < 2 || nc > 220) T.agg = null; else { const N = T.N = 6 * nc, C = T.C = new Float64Array(N * N), addB = (p, r, s) => { for (let u = 0; u < 6; u++) for (let v = 0; v < 6; v++) C[(6 * p + u) * N + 6 * r + v] += s * H[6 * u + v]; };
+        for (let e = 0; e < m; e++) { const k = list[e], o = GEO * k, i = T.ia[e], j = T.ib[e], p = agg[i], r = agg[j]; if (p === r) continue; const X = T.x, cx = B[o] + X[3 * i], cy = B[o + 1] + X[3 * i + 1], cz = B[o + 2] + X[3 * i + 2]; block(K, k, B, o, cx, cy, cz, cx, cy, cz, H); if (p >= 0) addB(p, p, 1); if (r >= 0) addB(r, r, 1); if (p >= 0 && r >= 0) { addB(p, r, -1); addB(r, p, -1); } }
+        for (let i = 0; i < N; i++) C[i * N + i] = C[i * N + i] * (1 + 1e-8) + 1e-3; for (let j = 0; j < N; j++) { for (let k = 0; k < j; k++) { const f = C[j * N + k]; if (f === 0) continue; for (let i = j; i < N; i++) C[i * N + j] -= C[i * N + k] * f; } const d = 1 / Math.sqrt(Math.max(C[j * N + j], 1e-6)); for (let i = j; i < N; i++) C[i * N + j] *= d; }
+        T.F = new Float64Array(N * N); for (let i = 0; i < N; i++) for (let j = 0; j <= i; j++) { T.F[i * N + j] = C[i * N + j]; T.F[j * N + i] = C[i * N + j]; } T.C = null; T.y = new Float64Array(N); } }
+    return T;
+  }
+  _precondition(T, r, z) {
+    const { n, inv: I, fix } = T; for (let k = 0; k < n; k++) { const o = 6 * k, d = 36 * k; if (fix[k]) { for (let c = 0; c < 6; c++) z[o + c] = 0; continue; } const a = r[o], b = r[o + 1], c = r[o + 2], e = r[o + 3], f = r[o + 4], g = r[o + 5]; for (let c0 = 0, q = d; c0 < 6; c0++, q += 6) z[o + c0] = I[q] * a + I[q + 1] * b + I[q + 2] * c + I[q + 3] * e + I[q + 4] * f + I[q + 5] * g; }
+    if (!T.agg) return; const { agg, x: X, y, F, N } = T; y.fill(0); for (let k = 0; k < n; k++) { if (agg[k] < 0) continue; const o = 6 * k, q = 6 * agg[k], a = X[3 * k], b = X[3 * k + 1], c = X[3 * k + 2], u = r[o], v = r[o + 1], w = r[o + 2]; y[q] += u; y[q + 1] += v; y[q + 2] += w; y[q + 3] += r[o + 3] + b * w - c * v; y[q + 4] += r[o + 4] + c * u - a * w; y[q + 5] += r[o + 5] + a * v - b * u; }
+    for (let i = 0; i < N; i++) { let s = y[i]; const o = i * N; for (let j = 0; j < i; j++) s -= F[o + j] * y[j]; y[i] = s / F[o + i]; } for (let i = N - 1; i >= 0; i--) { let s = y[i]; const o = i * N; for (let j = i + 1; j < N; j++) s -= F[o + j] * y[j]; y[i] = s / F[o + i]; }
+    for (let k = 0; k < n; k++) { if (agg[k] < 0) continue; const o = 6 * k, q = 6 * agg[k], a = X[3 * k], b = X[3 * k + 1], c = X[3 * k + 2], tx = y[q + 3], ty = y[q + 4], tz = y[q + 5]; z[o] += y[q] + ty * c - tz * b; z[o + 1] += y[q + 1] + tz * a - tx * c; z[o + 2] += y[q + 2] + tx * b - ty * a; z[o + 3] += tx; z[o + 4] += ty; z[o + 5] += tz; }
+  }
+  _cluster(b, st) {
+    const W = this.w, L = W.members[b], n = L.length, S = this.scr, stat = W.bType[b] !== 2, U = this.u, fs = this.fs, F = this.f, al = this.loadSmoothing;
+    if (!S.x || S.x.length < 6 * n) for (const k of ['x', 'r', 'z', 'p', 'Ap', 'rhs']) S[k] = new Float64Array(6 * n + 64); const { x, r, z, p, Ap, rhs } = S; if (st.cold) for (const i of L) fs.fill(0, 6 * i, 6 * i + 6);
+    // loads: smoothed contact forces + weight; floating clusters get inertia relief so the system stays solvable
+    let ff = 0, dl = 0, fx = 0, fy = 0, fz = 0, tx = 0, ty = 0, tz = 0; const g = W.gravity, P = W.pp, bx = W.bp[3 * b], by = W.bp[3 * b + 1], bz = W.bp[3 * b + 2];
+    for (let k = 0; k < n; k++) { const i = L[k], m = W.pMass[i] * (stat ? this.gravityScale : 0), o = 6 * k; for (let c = 0; c < 6; c++) { const q = fs[6 * i + c] += al * (F[6 * i + c] - fs[6 * i + c]); rhs[o + c] = q; } rhs[o] += m * g[0]; rhs[o + 1] += m * g[1]; rhs[o + 2] += m * g[2]; const X = P[3 * i] - bx, Y = P[3 * i + 1] - by, Z = P[3 * i + 2] - bz; fx += rhs[o]; fy += rhs[o + 1]; fz += rhs[o + 2]; tx += rhs[o + 3] + Y * rhs[o + 2] - Z * rhs[o + 1]; ty += rhs[o + 4] + Z * rhs[o] - X * rhs[o + 2]; tz += rhs[o + 5] + X * rhs[o + 1] - Y * rhs[o]; }
+    if (!stat) { const im = W.bim[b], I = W.wIi, q = 6 * b, ax = I[q] * tx + I[q + 3] * ty + I[q + 4] * tz, ay = I[q + 3] * tx + I[q + 1] * ty + I[q + 5] * tz, az = I[q + 4] * tx + I[q + 5] * ty + I[q + 2] * tz; let mx = 0, my = 0, mz = 0; for (let k = 0; k < n; k++) { const i = L[k], m = W.pMass[i], o = 6 * k, X = P[3 * i] - bx, Y = P[3 * i + 1] - by, Z = P[3 * i + 2] - bz, u = -m * (fx * im + ay * Z - az * Y), v = -m * (fy * im + az * X - ax * Z), w = -m * (fz * im + ax * Y - ay * X); rhs[o] += u; rhs[o + 1] += v; rhs[o + 2] += w; mx += Y * w - Z * v; my += Z * u - X * w; mz += X * v - Y * u; } for (let k = 0; k < n; k++) { const s = W.pMass[L[k]] * im, o = 6 * k; rhs[o + 3] -= (tx + mx) * s; rhs[o + 4] -= (ty + my) * s; rhs[o + 5] -= (tz + mz) * s; } }
+    const T = st.topo || this._topology(b, st), { fix, m, list, ia, ib } = T, qi = conj(W.pq.subarray(4 * L[0], 4 * L[0] + 4)), G = this.geo, K = this.k, N6 = 6 * n;
+    for (let k = 0; k < n; k++) { const o = 6 * k, i = 6 * L[k]; if (fix[k]) { for (let c = 0; c < 6; c++) rhs[o + c] = x[o + c] = 0; continue; } const u = qrot(qi, [rhs[o], rhs[o + 1], rhs[o + 2]]), v = qrot(qi, [rhs[o + 3], rhs[o + 4], rhs[o + 5]]); for (let c = 0; c < 3; c++) { rhs[o + c] = u[c]; rhs[o + 3 + c] = v[c]; } for (let c = 0; c < 6; c++) { x[o + c] = U[i + c]; ff += rhs[o + c] ** 2; } } if (!(ff > 0)) return 0;
+    if (!st.ref) { st.ref = new Float64Array(N6); st.dirty = true; } for (let i = 0; i < N6; i++) dl += (rhs[i] - st.ref[i]) ** 2; if (!st.dirty && dl < 1e-4 * ff) return st.util || 0; // nothing changed since the last converged solve
+    const mul = (x, y, out) => { y.fill(0, 0, N6); for (let e = 0; e < m; e++) { const b0 = list[e], k = 5 * b0, d = GEO * b0, A = 6 * ia[e], C = 6 * ib[e], ax = G[d], ay = G[d + 1], az = G[d + 2], cx = G[d + 3], cy = G[d + 4], cz = G[d + 5], nx = G[d + 6], ny = G[d + 7], nz = G[d + 8], ux = G[d + 9], uy = G[d + 10], uz = G[d + 11], a3 = x[A + 3], a4 = x[A + 4], a5 = x[A + 5], c3 = x[C + 3], c4 = x[C + 4], c5 = x[C + 5];
+        const dx = x[C] + c4 * cz - c5 * cy - x[A] - a4 * az + a5 * ay, dy = x[C + 1] + c5 * cx - c3 * cz - x[A + 1] - a5 * ax + a3 * az, dz = x[C + 2] + c3 * cy - c4 * cx - x[A + 2] - a3 * ay + a4 * ax, kt = K[k + 1], dn = (K[k] - kt) * (dx * nx + dy * ny + dz * nz), fx = kt * dx + dn * nx, fy = kt * dy + dn * ny, fz = kt * dz + dn * nz;
+        const p0 = c3 - a3, p1 = c4 - a4, p2 = c5 - a5, vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux, mu = K[k + 2] * (p0 * ux + p1 * uy + p2 * uz), mv = K[k + 3] * (p0 * vx + p1 * vy + p2 * vz), mn = K[k + 4] * (p0 * nx + p1 * ny + p2 * nz), mx = mu * ux + mv * vx + mn * nx, my = mu * uy + mv * vy + mn * ny, mz = mu * uz + mv * vz + mn * nz; if (out) { const o = 6 * e, N = fx * nx + fy * ny + fz * nz; out[o] = N; out[o + 1] = Math.sqrt(Math.max(0, fx * fx + fy * fy + fz * fz - N * N)); out[o + 2] = mu; out[o + 3] = mv; out[o + 4] = mn; }
+        y[A] -= fx; y[A + 1] -= fy; y[A + 2] -= fz; y[A + 3] -= ay * fz - az * fy + mx; y[A + 4] -= az * fx - ax * fz + my; y[A + 5] -= ax * fy - ay * fx + mz; y[C] += fx; y[C + 1] += fy; y[C + 2] += fz; y[C + 3] += cy * fz - cz * fy + mx; y[C + 4] += cz * fx - cx * fz + my; y[C + 5] += cx * fy - cy * fx + mz; } for (let k = 0; k < n; k++) if (fix[k]) for (let c = 0; c < 6; c++) y[6 * k + c] = 0; };
+    mul(x, Ap); let rr = 0, rz = 0; for (let i = 0; i < N6; i++) { r[i] = rhs[i] - Ap[i]; rr += r[i] * r[i]; } if (!(rr < ff * 100)) { for (let i = 0; i < N6; i++) { x[i] = 0; r[i] = rhs[i]; } rr = ff; } this._precondition(T, r, z); for (let i = 0; i < N6; i++) { p[i] = z[i]; rz += r[i] * z[i]; }
+    const tol = this.tolerance ** 2 * ff; let it = 0; for (; it < this.iterations && rr > tol; it++) { mul(p, Ap); let pa = 0; for (let i = 0; i < N6; i++) pa += p[i] * Ap[i]; if (!(pa > 0)) break; const a = rz / pa; rr = 0; for (let i = 0; i < N6; i++) { x[i] += a * p[i]; r[i] -= a * Ap[i]; rr += r[i] * r[i]; } this._precondition(T, r, z); let r2 = 0; for (let i = 0; i < N6; i++) r2 += r[i] * z[i]; const be = r2 / rz; rz = r2; for (let i = 0; i < N6; i++) p[i] = z[i] + be * p[i]; }
+    for (let k = 0; k < n; k++) for (let c = 0; c < 6; c++) U[6 * L[k] + c] = x[6 * k + c]; st.cold = false; st.iters = it; st.residual = Math.sqrt(rr / ff); this.stat.iters += it; this.stat.solves++; if (st.residual > 0.2) { this.stat.failed++; return 0; } if (rr <= tol) { st.dirty = false; st.ref.set(rhs.subarray(0, N6)); }
+    if (!S.o || S.o.length < 6 * m) S.o = new Float64Array(6 * m + 96); const O = S.o; mul(x, Ap, O); let mx = 0; for (let e = 0; e < m; e++) { const k = list[e], o = 6 * e, A = this.area[k], c = this.sec, M = this.mats[this.mat[k]], s = this.str[k], sn = O[o] / A, bend = Math.hypot(O[o + 2] * c[4 * k + 1], O[o + 3] * c[4 * k]), tau = O[o + 1] / A + Math.abs(O[o + 4]) * c[4 * k + 2]; const q = Math.max((sn + bend) / (M.tension * s), tau / (M.shear * s + M.friction * Math.max(0, -sn)), (bend - sn) / (M.compression * s)); this.util[k] = q; if (q > mx) mx = q; }
+    st.util = mx; if (mx >= 1) { st.util = 0; const cut = Math.max(1, mx * this.maxBreaks); for (let e = 0; e < m; e++) if (this.util[list[e]] >= cut) this.breakBond(list[e], 0); st.dirty = true; } return mx;
+  }
+  /** Highest load/strength ratio of any live bond of a piece in the last solve (0..1+). */
+  utilisation(p) { let m = 0; for (const k of this.w.bondHead[p] || []) if (this.live[k] && this.util[k] > m) m = this.util[k]; return m; }
+}

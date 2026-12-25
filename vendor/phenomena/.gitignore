@@ -1,0 +1,6 @@
+node_modules/
+.gpu/
+.work/
+media/
+*.log
+.DS_Store

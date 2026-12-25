@@ -1,0 +1,13 @@
+{
+  "source": "cinematic-deck/assets",
+  "licence": "MIT, same author",
+  "pulled": "2026-12-25",
+  "files": {
+    "scene-light.js": "b7f0212df8cd6c5d670cd695e2da814019017277d9c19809997cc4cb88985539",
+    "surfaces.js": "4d33a5a66bd3f3d2de4e1a3b84eb7fc7374473f81baef57bca2790944cfbe809",
+    "floor-reflection.js": "5481e559a9d68061b88df17e83aed1ae2c509828b9f44746bf1ac007b71ca952",
+    "sculpt.js": "06970684af12ff5e4e61e3c9a8cd51226fef0b751417a1364897bb69365c8796",
+    "figure.js": "0523b9e49cc0e6a33de4f2b22b6625530015640df8fe66000c86e8ceda882f15",
+    "wardrobe.js": "be96ac115dec86a5aa14198808ba1df047f9edf63a1902f6c1d194623961925a"
+  }
+}

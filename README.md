@@ -94,6 +94,12 @@ word costs one re-render, not a new roll of the dice.
 
 The approval steps are real stops: the agent waits for you before any credits are spent.
 
+## New in v1.15.0
+
+Film a [room](reference/ROOM.md): wood, brick, cloth and metal that read as themselves, light from your own cards, shade in corners, reflections in the floor, and sculpted people who walk, reach and touch things. People are a style of their own, so the skill asks first.
+
+Add one strong shot from [five more tools](reference/EFFECTS.md): 24 ready physical effects (explosion, sparks, silk, a black hole), a real sky with volumetric clouds, clear water, an object lit and focused as a camera would record it, and any 3D scene redrawn in brush and ink. The sources are open, credited in [NOTICE.md](NOTICE.md).
+
 ## New in v1.14.0
 
 Build a whole film, or single scenes, as a [pop-up papercraft world](reference/PAPERCRAFT.md), and use [paper transitions, camera moves, film layers and torn titles](reference/PAPERCUT.md) in ordinary scenes: a tape pull, a stamp, a keyhole, a page turn, a pop-up book, plus 24 paper backdrops and a procedural SFX and music-bed library. New checks catch what static frames miss: `review.py` flags flicker on near-still frames and a jump right before a cut, and `review.py --flicker` checks a single clip. Tracking follows sub-pixel drift without stepping, `depthPhoto` no longer shimmers on large photos, and the asset inventory warns about unregistered media and images inlined into the film.
@@ -119,7 +125,7 @@ Requirements: **macOS or Linux**, **Node 22+**, **Python 3.11–3.13**, **ffmpeg
 ### Claude Code
 
 ```bash
-git clone --branch v1.14.0 --depth 1 https://github.com/tonyprots/motion-film-skill ~/.claude/skills/motion-film
+git clone --branch v1.15.0 --depth 1 https://github.com/tonyprots/motion-film-skill ~/.claude/skills/motion-film
 ```
 
 Restart Claude Code, then ask: *"Make a 90-second film from report.pdf for our leadership channel."*
@@ -127,7 +133,7 @@ Restart Claude Code, then ask: *"Make a 90-second film from report.pdf for our l
 ### Codex
 
 ```bash
-git clone --branch v1.14.0 --depth 1 https://github.com/tonyprots/motion-film-skill ~/.codex/skills/motion-film
+git clone --branch v1.15.0 --depth 1 https://github.com/tonyprots/motion-film-skill ~/.codex/skills/motion-film
 ```
 
 ### Any other agent
