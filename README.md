@@ -94,6 +94,10 @@ word costs one re-render, not a new roll of the dice.
 
 The approval steps are real stops: the agent waits for you before any credits are spent.
 
+## New in v1.16.0
+
+Open a scene on a place you did not have to model: [30 ready worlds, eight kinds of clouds and an open ocean](reference/EFFECTS.md) come from one command, `scripts/effect_clip.mjs`. Canyon, reef, volcano, breaking wave, colliding galaxies, a thunderhead in moonlight, and a sea that reflects real volumetric clouds. `--perf 1` tells the time before you spend it, `--draft 1` makes a quick look. The sky of `skies()` no longer shows a straight vertical cut in the clouds when the camera looks east or west.
+
 ## New in v1.15.0
 
 Film a [room](reference/ROOM.md): wood, brick, cloth and metal that read as themselves, light from your own cards, shade in corners, reflections in the floor, and sculpted people who walk, reach and touch things. People are a style of their own, so the skill asks first.
@@ -125,7 +129,7 @@ Requirements: **macOS or Linux**, **Node 22+**, **Python 3.11–3.13**, **ffmpeg
 ### Claude Code
 
 ```bash
-git clone --branch v1.15.0 --depth 1 https://github.com/tonyprots/motion-film-skill ~/.claude/skills/motion-film
+git clone --branch v1.16.0 --depth 1 https://github.com/tonyprots/motion-film-skill ~/.claude/skills/motion-film
 ```
 
 Restart Claude Code, then ask: *"Make a 90-second film from report.pdf for our leadership channel."*
@@ -133,7 +137,7 @@ Restart Claude Code, then ask: *"Make a 90-second film from report.pdf for our l
 ### Codex
 
 ```bash
-git clone --branch v1.15.0 --depth 1 https://github.com/tonyprots/motion-film-skill ~/.codex/skills/motion-film
+git clone --branch v1.16.0 --depth 1 https://github.com/tonyprots/motion-film-skill ~/.codex/skills/motion-film
 ```
 
 ### Any other agent

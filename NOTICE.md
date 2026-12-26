@@ -46,7 +46,8 @@ by `scripts/hand_glyphs.R` and `scripts/hand_glyphs.py`; no R or plotutils code 
 
 ## Sky, water, drawing and effects (MIT unless noted)
 phenomena by pradeepxkapoor (`vendor/phenomena/`), three-geospatial by Shota Matsuda (`engine/lib/skies.js`, `library/skies/`; includes atmosphere code by Eric Bruneton and INRIA, BSD-3-Clause, notices in the file),
-One Sweep by anstapnever with parts of Leviathan (`engine/lib/painted.js`), clearwater by Lumaris (`engine/lib/clear-water.js`);
+One Sweep by anstapnever with parts of Leviathan (`engine/lib/painted.js`), clearwater by Lumaris (`engine/lib/clear-water.js`),
+glsl-studies by Gökay Aydoğan (`vendor/glsl-studies/`, borrowed functions in its `THIRD_PARTY_NOTICES.md`), cloud-lab by Lovis Odin (`vendor/cloud-lab/`), web-ocean by Maksymilian Dendura (`vendor/web-ocean/`, changed);
 licences in `LICENSE-*`, details in `UPSTREAM.md`, section 2g.
 
 ## Fonts and libraries

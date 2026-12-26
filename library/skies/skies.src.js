@@ -7,10 +7,11 @@
 // S.frame возвращает false — небо в этом кадре не считается: сцена не видна.
 // Облака и шумы — файлы из library/skies скилла, их кладут в проект: cp -R <skill>/library/skies assets/skies
 // Сборка: esbuild skies.src.js --bundle --format=esm --minify --external:three --external:postprocessing --outfile=engine/lib/skies.js (банер — первая строка)
+// lat 45 не брать: там стык половин карты облаков, при взгляде на восток и запад облака обрезаны вертикалью.
 // S.scene — свои объекты в тех же метрах (MeshBasicMaterial: свет солнца и неба кладёт атмосфера). Слои облаков — S.clouds.cloudLayers.
 import * as T from 'three'; import { EffectComposer, EffectPass, NormalPass, RenderPass, ToneMappingEffect, ToneMappingMode, SMAAEffect } from 'postprocessing';
 import { AerialPerspectiveEffect, PrecomputedTexturesLoader } from '@takram/three-atmosphere'; import { CLOUD_SHAPE_DETAIL_TEXTURE_SIZE as DS, CLOUD_SHAPE_TEXTURE_SIZE as SS, CloudsEffect } from '@takram/three-clouds'; import { DataTextureLoader, Ellipsoid, Geodetic, parseUint8Array, radians } from '@takram/three-geospatial';
-export async function skies(parent, { assets = new URL('../../assets/skies', import.meta.url).href, cover = 0.4, wind = [10, 0], exposure = 10, fov = 55, quality = 'high', lat = 45, z = 0 } = {}) {
+export async function skies(parent, { assets = new URL('../../assets/skies', import.meta.url).href, cover = 0.4, wind = [10, 0], exposure = 10, fov = 55, quality = 'high', lat = 25, z = 0 } = {}) {
   const W = C.W, H = C.H, R = new T.WebGLRenderer({ depth: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); R.setPixelRatio(1); R.setSize(W, H, false); R.toneMappingExposure = exposure;
   Object.assign(R.domElement.style, { position: 'absolute', left: 0, top: 0, width: W + 'px', height: H + 'px', zIndex: z, pointerEvents: 'none' }); parent.prepend(R.domElement);
   const zero = new Geodetic(0, radians(lat), 0).toECEF(), frame = Ellipsoid.WGS84.getEastNorthUpFrame(zero), up = Ellipsoid.WGS84.getSurfaceNormal(zero), root = new T.Scene(), scene = new T.Group(), cam = new T.PerspectiveCamera(fov, W / H, 5, 1e6);

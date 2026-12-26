@@ -41,7 +41,7 @@ cp -R "$SKILL/library/figures" "$DEST/assets/figures"   # ISO.figure sprites (sc
 cp "$SKILL/library/catalog.json" "$SKILL/library/registry-index.json" "$SKILL/library/source-index.json" "$DEST/docs/"
 cp "$SKILL/library/ports-manifest.json" "$DEST/docs/"
 mkdir -p "$DEST/docs/licenses"
-for f in LICENSE-rendercomp LICENSE-remotion-ui LICENSE-onda LICENSE-hyperframes LICENSE-anidoodle NOTICE-anidoodle LICENSE-papercut-explainer LICENSE-clearwater LICENSE-one-sweep LICENSE-leviathan LICENSE-phenomena LICENSE-takram LICENSE-postprocessing LICENSE-tiny-invariant; do cp "$SKILL/$f" "$DEST/docs/licenses/"; done
+for f in LICENSE-rendercomp LICENSE-remotion-ui LICENSE-onda LICENSE-hyperframes LICENSE-anidoodle NOTICE-anidoodle LICENSE-papercut-explainer LICENSE-clearwater LICENSE-one-sweep LICENSE-leviathan LICENSE-phenomena LICENSE-glsl-studies LICENSE-cloud-lab LICENSE-web-ocean LICENSE-takram LICENSE-postprocessing LICENSE-tiny-invariant; do cp "$SKILL/$f" "$DEST/docs/licenses/"; done
 printf '{ "type": "commonjs", "private": true }\n' > "$DEST"/package.json   # a parent "type": "module" breaks motion.test.js
 date -u +"created %Y-%m-%dT%H:%M:%SZ by motion-film init" > "$DEST"/.owner
 printf 'node_modules\n.venv\nrenders/\nreview/\naudio/vo/_*\n' > "$DEST"/.gitignore

@@ -98,6 +98,13 @@ MIT unless noted, read before running. How to use: `reference/EFFECTS.md`.
   (`LICENSE-leviathan`); object ids come from our second drawing, so any scene works.
 - `engine/lib/clear-water.js` — Aureliengmz/clearwater, Copyright 2026 Lumaris (`LICENSE-clearwater`): page, input and history removed.
 - `engine/lib/exposure.js` — ours.
+- `vendor/glsl-studies/` — gokayfem/glsl-studies, commit fbd8580, Copyright 2026 Gökay Aydoğan (`LICENSE-glsl-studies`), 30 scenes of 1000:
+  the ones tested on an M1. Files are unchanged. Borrowed functions and their licences: `THIRD_PARTY_NOTICES.md` beside them. Terrain 01, 07,
+  16, 23, 24, 29 and 32 reset the video card of an M1 and are left out.
+- `vendor/cloud-lab/` — lovisdotio/cloud-lab, commit ca81df1, Copyright 2026 Lovis Odin (`LICENSE-cloud-lab`), the `engine` folder unchanged.
+- `vendor/web-ocean/` — noniv/web-ocean, commit a07c7fd, Copyright 2026 Maksymilian Dendura (`LICENSE-web-ocean`). Changed: the sky, the
+  reflections and the light of the sun come from `library/clips/ocean-sky.js`; capture, camera moves and parameters are added.
+- `library/clips/` — ours: the pages through which `effect_clip.mjs` captures these three sources.
 
 ## 3. Our own (workspace)
 `engine/lib/morph.js` is a separate adaptation of `alexgreensh/anidoodle` `canvas-core/morph.ts`, Copyright 2026

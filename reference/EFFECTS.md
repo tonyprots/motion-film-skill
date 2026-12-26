@@ -1,11 +1,14 @@
-# Sky, water, exposure, a drawn world, ready effects
+# Sky, water, exposure, a drawn world, ready effects and worlds
 
-Five tools for a strong shot. Open when the shotlist asks for a set piece or when a 3D scene looks flat. They are engine files,
+Tools for a strong shot. Open when the shotlist asks for a set piece or when a 3D scene looks flat. They are engine files,
 nothing to install; the rules of the WebGL layer (ENGINE.md) apply here too.
 
 | Need | Tool | Price |
 |---|---|---|
 | a blow, a birth, a disaster, luxury, space | a ready effect, `effect_clip.mjs` | 4 s at 30 fps: 2.5-5 min, once |
+| a landscape, space, a wave, a reef, a volcano | a ready world, `effect_clip.mjs world:…` | 4 s: from 40 s (space) to 8 min (canyon) |
+| one cloud close up, a storm, a moonlit night | `effect_clip.mjs cloud:…` | 4 s: about 1.5 min |
+| open sea under a real sky | `effect_clip.mjs ocean` | 4 s: about 2 min |
 | a flight above clouds, height, dawn | `skies(root, …)` | 6 s at 24 fps: about 8 min |
 | an object close up: product, model, still life | `exposure(L, …)` | the render takes 3.5 times longer |
 | a memory, an intention, a drawn explanation | `painted(L, …)` | the render takes 1.6-1.9 times longer |
@@ -37,6 +40,41 @@ node scripts/effect_clip.mjs 51 --out sparks.mp4 --seconds 3               # onl
 - 9:16 is computed separately with its own camera: a wide action may leave the frame, look at both formats.
 - `broll.py` skips these inserts: no provider, nothing leaves the machine.
 
+## Ready worlds, clouds and an ocean: the same command
+
+```bash
+node scripts/effect_clip.mjs world:canyon --perf 1 --seconds 4                            # how long it takes; writes nothing
+node scripts/effect_clip.mjs world:canyon --id canyon --at hero --draft 1                 # a draft: short side 480
+node scripts/effect_clip.mjs world:canyon --id canyon --at hero --params '{"slide":[0,20]}'
+node scripts/effect_clip.mjs cloud:supercell --shot storm --id storm --at build --params '{"move":[0,0,2],"yaw":10}'
+node scripts/effect_clip.mjs ocean --shot sunset --id sea --at end --params '{"forward":4}'
+```
+
+**`world:<name>`**: 30 landscapes, waters and space scenes of `glsl-studies`; names are in `list`, a part of a name is enough. Canyon,
+dunes, reef, volcano, crater, karst, geyser terraces, a snow ridge, a breaking wave, a brook, galaxies, a comet, a supernova.
+- The motion is a loop of 3 s. The second turn comes from memory, so a long clip with a still camera costs as much as three seconds.
+- Camera of the landscapes: `slide` is a sideways move in metres, from and to; your own is `eye`, `target` and the arrival, `eyeTo`,
+  `targetTo`. Water and space have a fixed view, the script says so.
+- `--shot close` is a close view; `light`: 0 main, 2 grazing, 3 backlight; `speed` is the pace.
+- A landscape with a still camera looks like a photograph: always give it a `slide`.
+
+**`cloud:<kind>`**: `cumulus`, `cumulonimbus`, `cirrus`, `lenticular`, `mammatus`, `stratocumulus`, `supercell`, `sea`; the light is
+`--shot`: `gold`, `silver`, `dawn`, `alpine`, `ember`, `storm`, `moon`. Parameters: `seed`, `speed`, `move` (km), `yaw`, `zoom`,
+`density`, `haze`, `rays`, `exposure`. The whole cloud is in the frame; for a flight through a real atmosphere use `skies()`.
+
+**`ocean`**: the water of `web-ocean` under the sky of `skies()`: waves reflect the same clouds, the path of light fades when the sun
+is behind a cloud. `--shot sunset|day|storm`. Parameters: `sun`, `sunAz`, `cover`, `at` (another part of the clouds), `wind`, `height`,
+`yaw`, `pitch`, `fov`, `forward`, `rise`, `turn` (m/s, degrees a second), `windSpeed`, `waves`, `foam`, `exposure`. Keep the camera above
+the waves: `height` greater than `waves`. Objects do not stand on it: for a boat use `sea()`.
+
+## Speed of the clips
+
+- `--perf 1` first: six frames and a forecast. Then `--draft 1`: composition and motion are visible; compute the final after approval.
+- The render of the film hardly changes: it reads finished frames. `render.mjs --perf` shows the price of the scene with its clip.
+- Two runs at once reset the video card, so the script waits for its turn, behind other sessions too. Do not render a WebGL film meanwhile.
+- A heavy world (canyon, dunes) when time is short: `--size 1280x720` is 1.6 times faster, in a moving landscape the difference is small.
+- A black frame after a reset is caught: the script stops with an error.
+
 ## Real sky and clouds: `skies(root, …)`
 
 Takram's atmosphere and volumetric clouds: the sun itself colours the sky and the clouds from noon to sunset. Use instead of `world()`
@@ -51,6 +89,8 @@ C.glDone();
 - When: flight, height, dawn, scale. Seen from the ground there is an empty dark surface below: cover it with your own land or stay
   with `world()`.
 - Slow: 6 s, 1080p, 24 fps, with motion blur: 482 s.
+- `lat` is the latitude, 25 by default. Not near 45: two halves of the cloud map meet there, and a view to the east or west shows a
+  straight vertical cut through the clouds.
 - `init.sh` does not copy the sky files (11 MB): `cp -R <skill>/library/skies assets/skies`. No network.
 - `lib/skies.js` is built from `library/skies/skies.src.js` with the Takram packages; three and postprocessing come from the toolchain.
 - A frame is a function of time: accumulation between frames is off.
@@ -101,4 +141,5 @@ C.hooks.after.push((t) => { if (t >= a && t < b) draw(t, { y: 1.1 + t * 0.2, pit
 
 ## Verified
 
-2026-12-25: all five in one film from `init.sh`, 16:9 and 9:16, `--verify` 12/12 in each. Origins and licences: `UPSTREAM.md`.
+2026-12-25: all five in one film from `init.sh`, 16:9 and 9:16, `--verify` 12/12 in each. 2026-12-26: a world, a cloud, the
+ocean and the sky facing east in one film, 16:9 and 9:16, `--verify` passes. Origins and licences: `UPSTREAM.md`.
