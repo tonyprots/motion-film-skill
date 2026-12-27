@@ -93,6 +93,16 @@ try {
     const d = await page.evaluate(() => [0, 1, 2, 3, 4].map((i) => C.stagger(i)));
     d.forEach((x, i) => assert.ok(Math.abs(x - 0.05 * i) < 1e-12, `${d}`));
   });
+  await check('wipe: covered side hidden, split in the middle, a chain never shows what the next step has not opened', async () => {
+    const r = await page.evaluate(() => {
+      const [a, b, d] = [0, 1, 2].map(() => C.el('div', { class: 'abs' }, C.stage));
+      const w1 = C.wipe(a, b, { at: 0, dur: 1 }), w2 = C.wipe(b, d, { at: 2, dur: 1 }), hid = (e) => e.style.visibility === 'hidden';
+      const at = (t) => { C.hooks.before.push(() => { w1(t); w2(t); }); window.seek(t); C.hooks.before.pop(); return [hid(a), hid(b), hid(d), b.style.clipPath]; };
+      return [at(3.5), at(0), at(0.5), at(1.5)];
+    });
+    assert.deepEqual(r.map((x) => x.slice(0, 3)), [[true, true, false], [false, true, true], [false, false, true], [true, false, true]]);
+    assert.match(r[2][3], /50%/); assert.equal(r[3][3], '');
+  });
   await page.close();
 } finally { await browser.close(); await new Promise((r) => server.close(r)); }
 fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 2));

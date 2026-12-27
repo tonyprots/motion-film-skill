@@ -185,6 +185,9 @@ A rounded frame can use a simple crop. To let hair or a pointing hand cross its 
   with ~10 % overshoot and motion blur; the next one leaves as the last one settles. A leader grows from a dot on the part's
   edge and the label rises out of a mask; leaders never cross and labels never sit on the object. Over the whole shot the
   camera orbits ~10° at most. Never: all layers at once, an uneven step, flat cut-outs instead of volume.
+- **Variant "what the result is made of"** (a redesign, a price, picture quality): the object does not come apart, it is
+  built up in place. The finished result for 1–2 s, the draft, then one change per phrase (2–5 s); the camera moves to where
+  the difference shows best; an `n/N` counter, and the whole list in one frame at the end. States change with `C.wipe`.
 - **Risk:** a technical diagram with no idea. The end answers the question "and therefore…".
 
 ### 7. Dive (zoom chain)

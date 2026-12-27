@@ -317,11 +317,30 @@
     }
   }
 
+  /** Before → after in one live frame: a thin line crosses it left to right and B opens behind the line. A, B: two full-frame
+   *  containers of one scene, or two layer()s driven by one camera; B lies above A. at: beat or mark, dur 1.6 s, line: colour
+   *  or null. Containers: call the returned fn from run(t). Layers call it themselves and are not drawn while covered.
+   *  Returns the split 0..1. Several steps: wipe(A, B, …), then wipe(B, C, …). */
+  function wipe(A, B, { at, dur = 1.6, line = '#fff' }) {
+    const dom = (x) => (x.renderer ? x.renderer.domElement : x), a = dom(A), b = dom(B), t0 = bt(at);
+    const bar = line && el('div', { style: `position:absolute;left:-3px;top:0;width:6px;height:${H}px;background:${line};z-index:${(+b.style.zIndex || 0) + 1}` }, b.parentNode);
+    const run = (t) => {
+      const k = ease.inOut(clamp((t - t0) / dur)), on = k > 0 && k < 1;
+      if (k >= 1) put(a, { hide: true });          // only ever hides: in a chain the next wipe must not show what this one covers
+      if (k <= 0) put(b, { hide: true }); else if (on) put(b, { clip: inset(0, (1 - k) * 100, 0, 0) });
+      if (bar) put(bar, { x: k * W, hide: !on });
+      return k;
+    };
+    if (A.frame) A.frame((t) => run(t) < 1);
+    if (B.frame) B.frame((t) => run(t) > 0);
+    return run;
+  }
+
   window.C = {
     TL, BEATS, FMT, VARIANT, W, H, FPS, DUR, LEAD, leadFor, stage, pick,
     bt, beatAt, beatOf, clamp, lerp, seg, ease, bez, curve, CURVES, sp, spHit, stagger, react, byDist, trk, trkObj, win, mulberry32, noise1,
     sim, simEvents, path, plate,
-    el, anchor, frag, ui, reg, put, commit, inset, rectOf, scene, canvas, hooks, SCENES,
+    el, anchor, frag, ui, reg, put, commit, inset, rectOf, scene, canvas, wipe, hooks, SCENES,
     pending: [],
     gates: [],              // promises frame 0 waits for (pushed in build(): a Lottie file loading, a decoded asset)
     fonts: [],              // film.js: e.g. C.fonts = ['500 100px Display', '400 40px UI'] — awaited before frame 0

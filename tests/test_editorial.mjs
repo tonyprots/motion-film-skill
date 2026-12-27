@@ -45,7 +45,9 @@ const packsDir = path.join(fixture, 'assets/puppets');
 const fullPacks = fs.readdirSync(packsDir).filter((n) => n !== 'fixture' && fs.existsSync(path.join(packsDir, n, 'puppet.json')));
 for (const n of fullPacks) PUPPETS[n] = { ...JSON.parse(fs.readFileSync(path.join(packsDir, n, 'puppet.json'), 'utf8')), base: `../assets/puppets/${n}/` };
 const VOW = [[0.4, 0.9, 'мама'], [1.0, 1.6, 'объясняю'], [2.2, 2.7, 'да'], [3.1, 3.9, 'посмотрите']];
-// sync.mjs bundles only the extras film code names literally, and warns about an unknown id.
+// sync.mjs bundles only the extras film code names literally, and warns about an unknown id. A build may ship without them.
+const hasExtras = fs.existsSync(path.join(fixture, 'assets/extras/noto'));
+if (hasExtras) {
 fs.writeFileSync(path.join(fixture, 'film/extras-probe.js'), `const a = 'noto:pill', b = "noto:money-bag", c = 'noto:no-such-thing', d = 'lucide:check';\n`);
 const synced = spawnSync(process.execPath, [path.join(fixture, 'scripts/sync.mjs')], { cwd: fixture, encoding: 'utf8', timeout: 120000 });
 assert.equal(synced.status, 0, synced.stderr);
@@ -53,9 +55,10 @@ const bundled = JSON.parse(fs.readFileSync(path.join(fixture, 'film/data.js'), '
 assert.deepEqual(Object.keys(bundled).sort(), ['noto:money-bag', 'noto:pill'], 'sync must bundle only the named extras');
 assert.match(synced.stderr + synced.stdout, /WARN unknown extra id\(s\): noto:no-such-thing/);
 fs.rmSync(path.join(fixture, 'film/extras-probe.js'));
+} else console.log('SKIP extras: this build has no noto set');
 // Extras: real shipped SVGs (gradients, clips, Illustrator leftovers) plus two that must be refused.
 const EXTRA_SAMPLE = ['mobile-phone', 'money-bag', 'laptop', 'pill', 'package', 'magnifying-glass-tilted-left', 'briefcase', 'trophy'];
-const EXTRAS = Object.fromEntries(EXTRA_SAMPLE.map((n) => [`noto:${n}`, fs.readFileSync(path.join(fixture, `assets/extras/noto/${n}.svg`), 'utf8')]));
+const EXTRAS = Object.fromEntries((hasExtras ? EXTRA_SAMPLE : []).map((n) => [`noto:${n}`, fs.readFileSync(path.join(fixture, `assets/extras/noto/${n}.svg`), 'utf8')]));
 EXTRAS['noto:evil'] = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" onclick="alert(1)"/></svg>';
 EXTRAS['noto:external'] = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="url(https://example.com/x)"/></svg>';
 fs.writeFileSync(path.join(fixture, 'film/data.js'), `window.TL={duration:8,fps:30,bpm:60,formats:['9x16','16x9'],marks:{done:8}};window.BEATS={};window.VO=[];window.CAPS=[];window.CAPW=[];window.UI={};window.SVG_ASSETS={};window.EXTRA_ASSETS=${JSON.stringify(EXTRAS)};window.VOW=${JSON.stringify(VOW)};window.PUPPETS=${JSON.stringify(PUPPETS)};`);
@@ -268,7 +271,7 @@ try {
       assert.deepEqual(info.styled, ['mono', '#f3f1e8', 'line']); assert.equal(info.reset, 'line');
     } finally { await page.close(); }
   });
-  await test('extras: shipped SVGs repaint in every skin, ids stay unique, mono keeps three inks, unsafe or unknown ids are refused, style({extras:false}) switches the layer off', async () => {
+  if (hasExtras) await test('extras: shipped SVGs repaint in every skin, ids stay unique, mono keeps three inks, unsafe or unknown ids are refused, style({extras:false}) switches the layer off', async () => {
     setFilm('', '');
     const page = await open('9x16');
     try {

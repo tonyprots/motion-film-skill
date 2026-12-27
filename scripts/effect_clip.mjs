@@ -26,6 +26,8 @@ const root = fs.realpathSync(path.join(skill, 'vendor/phenomena')), effects = fs
 const WORLDS = Object.fromEntries(['astronomy', 'liquids', 'terrain'].flatMap((d) => fs.readdirSync(path.join(skill, 'vendor/glsl-studies', d)).filter((f) => f.endsWith('.glsl')).sort().map((f) => [f.slice(3, -5), `vendor/glsl-studies/${d}/${f}`])));
 const CLOUDS = ['cumulus', 'cumulonimbus', 'cirrus', 'lenticular', 'mammatus', 'stratocumulus', 'supercell', 'sea'];
 const LIST = what === 'list', [kind, word] = what.split(':'), SRC = { world: 'gokayfem/glsl-studies', cloud: 'lovisdotio/cloud-lab', ocean: 'noniv/web-ocean' };
+const has = (k) => fs.existsSync(path.join(skill, { cloud: 'vendor/cloud-lab', ocean: 'vendor/web-ocean' }[k] || 'vendor'));   // a copy of the skill may ship without them
+if (!LIST && !has(kind)) die(`${kind} is not part of this copy of the skill: its data files are not allowed here. There are world:<name> and the effects, see list`);
 const pick = (all) => all.find((e) => e === word) || all.find((e) => word && e.includes(word));
 const name = LIST ? null : kind === 'ocean' ? 'ocean' : kind === 'world' ? pick(Object.keys(WORLDS)) : kind === 'cloud' ? pick(CLOUDS) : effects.find((e) => e.startsWith(what)); if (!LIST && !name) die(`no effect ${what}; see list`);
 const full = SRC[kind] && kind !== 'ocean' ? `${kind}:${name}` : name;
@@ -70,7 +72,7 @@ const page = await browser.newPage(); page.setDefaultTimeout(3_600_000);
 page.on('console', (m) => m.type() === 'error' && !m.text().includes('404') && errors.push(m.text().slice(0, 300))); page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
 const open = async (e) => { await page.goto(ORIGIN + (kind === 'ocean' ? '/vendor/web-ocean/ocean.html' : SRC[kind] ? `/library/clips/clip.html?kind=${kind}&file=${WORLDS[e] || e}` : `/effects/${e}/index.html?capture=1`)); await page.waitForFunction('window.phx?.ready', null, { timeout: 30000 }).catch(() => die(`${e} did not start${errors.length ? ': ' + errors[0] : ' (no WebGPU?)'}`)); };
 if (LIST) for (const e of effects) { await open(e); const i = await page.evaluate(() => ({ shots: Object.entries(phx.effect.shots).map(([k, s]) => `${k} ${s.duration || 8}s`), params: Object.entries(phx.effect.params || {}).map(([k, v]) => `${k}=${v.value} [${v.min}..${v.max}]`) })); console.log(`${e}\n  shots: ${i.shots.join(', ')}\n  params: ${i.params.join(', ')}`); }
-if (LIST) console.log(`\nworld:<name>  a loop of 3 s; --shot hero|close  --params '{"light":2,"slide":[0,8]}'\n  ${Object.keys(WORLDS).join(', ')}\ncloud:<name>  --shot gold|silver|dawn|alpine|ember|storm|moon\n  ${CLOUDS.join(', ')}\nocean  --shot sunset|day|storm\nparameters: reference/EFFECTS.md`);
+if (LIST) console.log(`\nworld:<name>  a loop of 3 s; --shot hero|close  --params '{"light":2,"slide":[0,8]}'\n  ${Object.keys(WORLDS).join(', ')}${has('cloud') ? `\ncloud:<name>  --shot gold|silver|dawn|alpine|ember|storm|moon\n  ${CLOUDS.join(', ')}` : ''}${has('ocean') ? '\nocean  --shot sunset|day|storm' : ''}\nparameters: reference/EFFECTS.md`);
 for (const [f, w, h] of jobs) {
   await open(name); errors.length = 0; const t0 = Date.now(), dir = TL && `assets/broll/${opt.id}_${f}`, tmp = dir && dir + '.part';
   if (SRC[kind] && opt.shot) { const all = await page.evaluate(() => Object.keys(phx.effect.shots)); if (!all.includes(opt.shot)) die(`${full} has no shot ${opt.shot}: ${all.join(', ')}`); }

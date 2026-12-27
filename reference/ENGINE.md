@@ -60,6 +60,7 @@ Change it, then run `node scripts/sync.mjs`. The film and the SFX both read it, 
 | `C.anchor(el, target, where, {gap, inset})` | place a label, chip, badge or stamp **by its object**, not by box coordinates (`build()` only, shared parent): `'below'`/`'above'` centred on the object, `'left'`/`'right'`, corners `'tl' 'tr' 'bl' 'br'` (element centre on the corner, `inset` inwards), `'center'`. Centring holds whatever the element's final width. `put()` still animates the element itself |
 | `C.put(el, {x, y, s, sx, sy, r, o, hide, clip, filter, css, text, html})` | this frame's props; unset props return to base |
 | `C.inset(t, r, b, l, radius)` | clip-path for wipes/reveals |
+| `C.wipe(A, B, { at, dur, line })` | before → after in a live frame: a line crosses it left to right and B opens behind it. A and B are two full-frame `.abs` containers (call it in `build()`, then call the result from `run(t)`) or two `layer()`s with one camera (call it in `gl.js`, they run themselves; a covered layer is not drawn). Keep the composition of A and B the same: only what the voice names changes. Three states: `wipe(A, B)`, then `wipe(B, D)`. For two pictures in a frame use `before-after` (LIBRARY.md) |
 | `C.rectOf(el)` | live stage rect. Only in `after()` |
 | `C.canvas(parent)` | full-frame 2D context (clear it in `run()` every frame) |
 | `C.hooks.before/after.push(fn)` | global per-frame work: camera, cursor, overlays |
